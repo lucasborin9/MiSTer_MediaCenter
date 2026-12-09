@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Makes flags.h: the flag shown beside each menu language in Impostazioni
-# (Italy, United Kingdom, Spain, France, Germany, Japan, China, in the order
-# of lang_codes). Drawn large, reduced to the menu sizes and every pixel set
+# (Italy, United Kingdom, Spain, France, Germany, Japan, China, Brazil, in
+# the order of lang_codes). Drawn large, reduced to the menu sizes and every pixel set
 # to the nearest colour of that flag (no blended colours: sharp on a CRT),
 # with a light grey frame so dark and white flags stand out on black and on
 # the blue selection bar. Sizes w x h: 30x20 for the menus at 480/576 lines,
@@ -50,9 +50,15 @@ def flag(code):
         d.line([(0, 0), (W, H)], fill=red, width=H // 10); d.line([(0, H), (W, 0)], fill=red, width=H // 10)
         d.rectangle([W // 2 - H // 6, 0, W // 2 + H // 6, H], fill=white); d.rectangle([0, H // 2 - H // 6, W, H // 2 + H // 6], fill=white)
         d.rectangle([W // 2 - H // 10, 0, W // 2 + H // 10, H], fill=red); d.rectangle([0, H // 2 - H // 10, W, H // 2 + H // 10], fill=red)
+    elif code == "pt":   # Brazilian Portuguese: Brazil (the white band is too thin for the menu sizes)
+        d.rectangle([0, 0, W, H], fill=hexc("009C3B"))
+        mx, my = W * 1.7 / 20, H * 1.7 / 14     # the diamond's margins (flag of 20 x 14 units)
+        d.polygon([(mx, H / 2), (W / 2, my), (W - mx, H / 2), (W / 2, H - my)], fill=hexc("FFDF00"))
+        r = H * 3.5 / 14
+        d.ellipse([W / 2 - r, H / 2 - r, W / 2 + r, H / 2 + r], fill=hexc("002776"))
     return img
 
-CODES = ("it", "en", "es", "fr", "de", "ja", "zh")
+CODES = ("it", "en", "es", "fr", "de", "ja", "zh", "pt")
 
 def palette_of(img):
     return sorted({img.getpixel((x, y)) for x in range(0, W, 2) for y in range(0, H, 2)})

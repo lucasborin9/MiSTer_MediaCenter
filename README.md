@@ -1,683 +1,700 @@
 # MiSTer MediaCenter (MMC)
 
-**Italiano** · [English](README_EN.md)
+**English** · [Italiano](README_IT.md) · [Português (Brasil)](README_PT.md)
 
 <p align="center"><img src="docs/mmc.png" alt="MiSTer Media Center Ver. 4.6.3 H264 Jellyfin Client 1080p: DVD, MP3, DivX, Video CD, Super Video CD, CD Audio" width="720"></p>
 
-> Questo progetto è stato sviluppato con l'aiuto dell'intelligenza artificiale: il codice e la documentazione sono stati scritti con Claude, l'IA di Anthropic, e provati da rgm su un MiSTer vero.
+> This project was developed with the help of artificial intelligence: the code and the documentation were written with Claude, Anthropic's AI, and tested by rgm on a real MiSTer.
 
-## Cos'è
+## What it is
 
-MiSTer MediaCenter (MMC) trasforma il MiSTer FPGA (DE10-Nano) in un lettore multimediale per dischi e file video e audio. Un solo programma, con gli stessi comandi, riproduce DVD-Video, Video CD, Super Video CD, video DivX/Xvid/MP4 e musica.
+MiSTer MediaCenter (MMC) turns the MiSTer FPGA (DE10-Nano) into a media player for video and audio discs and files. One program, with the same controls, plays DVD-Video, Video CDs, Super Video CDs, DivX/Xvid/MP4 video and music.
 
-È pensato per i formati a **risoluzione standard**, quella di un DVD o più bassa, e per due tipi di schermo:
+It is made for **standard-definition** formats, at DVD resolution or lower, and for two kinds of screen:
 
-- **televisori LCD**, con il collegamento HDMI, alla risoluzione del televisore;
-- **soprattutto televisori CRT**, con l'uscita analogica VGA a **15 kHz**: il video arriva al CRT con il suo segnale originale, 576i per i DVD PAL e 480i per gli NTSC, senza conversioni, e l'immagine si adatta al televisore con Regola CRT.
+- **LCD TVs**, through HDMI, at the TV's resolution;
+- **above all CRT TVs**, through the analog VGA output at **15 kHz**: the video reaches the CRT as its original signal, 576i for PAL DVDs and 480i for NTSC ones, with no conversion, and the picture is fitted to the TV with CRT Adjust.
 
-Le due uscite funzionano insieme: lo stesso video va al televisore LCD in HDMI e al CRT in VGA.
+Both outputs work at the same time: the same video goes to the LCD TV over HDMI and to the CRT over VGA.
 
-Il processore ARM del MiSTer legge e decodifica dischi e file. L'FPGA si occupa dell'uscita video: ingrandisce l'immagine per l'HDMI e genera il segnale a 15 kHz per il CRT.
+The MiSTer's ARM processor reads and decodes discs and files. The FPGA handles the video output: it scales the picture for HDMI and generates the 15 kHz signal for the CRT.
 
-Legge dal lettore ottico USB, dalla scheda SD, dalle chiavette USB e dalle cartelle di rete.
+It reads from the USB optical drive, the SD card, USB sticks and network shares.
 
-Il pacchetto è formato da queste parti:
+The package is made of these parts:
 
-| File | Dove va sulla SD | Cosa fa |
+| File | Where it goes on the SD card | What it does |
 | --- | --- | --- |
-| `MiSTer_MediaCenter` | `/media/fat/` | Il Main, il programma principale del MiSTer, usato nel menu. Quando inserisci un disco lo riconosce: dischi video e DVD dati li apre con il lettore, i giochi li avvia con il core giusto |
-| `mediacenter` | `/media/fat/linux/` | Il lettore vero e proprio, che gira sull'ARM |
-| `Mister_Media_Center.sh` | `/media/fat/Scripts/` | Lo script che compare in **Scripts**: apre il lettore per scegliere file da SD, USB, rete o Jellyfin (fino alla 4.0 si chiamava `mediacenter.sh`) |
-| `Update_Mister_Media_Center.sh` | `/media/fat/Scripts/` | Lo script che installa o aggiorna MMC scaricando l'ultima release da GitHub (dalla 4.6.1 è nello zip) |
-| `menu_mediacenter.rbf` | `/media/fat/linux/` | Il core del menu di MMC: il menu normale del MiSTer più la conversione dei colori, l'uscita a 15 kHz per il CRT e, dalla 3.0, l'acceleratore H.264 per il 1080p |
-| `libdvdcss.so.2` | `/media/fat/dvdcss/` | La libreria per leggere i DVD protetti |
-| `Mister_Media_Center.mgl` | `/media/fat/_Utility/` | La voce **Mister_Media_Center** nella cartella Utility dell'elenco dei core: apre MMC dal menu del MiSTer (dalla 4.6.3) |
-| `MMC_MiSTer_ini.txt` | `/media/fat/` | Le righe da copiare in `MiSTer.ini` (non è un `MiSTer.ini`: copia solo le righe) |
+| `MiSTer_MediaCenter` | `/media/fat/` | The Main, the MiSTer's main program, used in the menu. When you insert a disc it recognizes it: video discs and data DVDs open with the player, games start with the right core |
+| `mediacenter` | `/media/fat/linux/` | The player itself, which runs on the ARM |
+| `Mister_Media_Center.sh` | `/media/fat/Scripts/` | The script shown in **Scripts**: it opens the player to pick files from SD, USB, network or Jellyfin (up to 4.0 it was called `mediacenter.sh`) |
+| `Update_Mister_Media_Center.sh` | `/media/fat/Scripts/` | The script that installs or updates MMC by downloading the latest release from GitHub (in the zip from 4.6.1) |
+| `menu_mediacenter.rbf` | `/media/fat/linux/` | MMC's menu core: the normal MiSTer menu plus the colour conversion, the 15 kHz output for the CRT and, from 3.0, the H.264 accelerator for 1080p |
+| `libdvdcss.so.2` | `/media/fat/dvdcss/` | The library for reading protected DVDs |
+| `Mister_Media_Center.mgl` | `/media/fat/_Utility/` | The **Mister_Media_Center** entry in the Utility folder of the core list: opens MMC from the MiSTer menu (from 4.6.3) |
+| `MMC_MiSTer_ini.txt` | `/media/fat/` | The lines to copy into `MiSTer.ini` (it is not a `MiSTer.ini`: copy only the lines) |
 
-Il vecchio `vcd_player` delle prime versioni non serve più: il lettore Video CD è dentro `mediacenter`.
+The old `vcd_player` from the first versions is no longer needed: the Video CD player is inside `mediacenter`.
 
-## Novità della versione 4.6.3
+The player's on-screen texts are in English unless you choose another menu language: Italian, Spanish, French, German, Japanese, Simplified Chinese or Brazilian Portuguese.
 
-La 4.6.3 aggiunge il **menu in giapponese e in cinese semplificato**, la **bandiera della lingua** nella pagina Impostazioni, una voce per **aprire MMC dall'elenco dei core del MiSTer** e una **nuova immagine**. Cambiano il Main `MiSTer_MediaCenter` e il lettore `mediacenter`; il core del menu `menu_mediacenter.rbf` è lo stesso della 4.6.2.
+## About this fork
 
-- **Menu in giapponese e in cinese semplificato:** oltre a italiano, inglese, spagnolo, francese e tedesco. Si sceglie dalla pagina **Impostazioni**, riga **Lingua menu** (日本語, 简体中文), oppure con una riga in `mediacenter.ini`: `MC_LANG=ja` o `MC_LANG=zh`. Valgono per elenchi, comandi durante il video di DVD, Video CD, Super Video CD, DivX/Xvid, MKV e MP4, Jellyfin, Regola CRT e Impostazioni.
-  - I caratteri vengono dal carattere libero Noto Sans CJK, disegnati in anticipo per ogni dimensione usata dai menu, così si leggono bene sia sul CRT a 15 kHz sia sul televisore LCD in HDMI.
-  - Nei menu in giapponese e in cinese le righe sono un po' più alte, per dare spazio ai caratteri.
-  - La schermata audio resta in inglese, e i nomi dei file restano come sono scritti sul disco.
-- **Bandiera della lingua:** nella pagina Impostazioni, accanto al nome della lingua del menu c'è la sua bandiera (Italia, Regno Unito, Spagna, Francia, Germania, Giappone, Cina), disegnata a pixel con colori pieni e un bordo chiaro, ben visibile anche sul CRT.
-- **MMC dall'elenco dei core:** il file `Mister_Media_Center.mgl` va in `/media/fat/_Utility`. Nel menu del MiSTer compare nella cartella **Utility** dell'elenco dei core: sceglierlo apre MMC come lo script dagli Scripts, con la sua immagine e l'elenco dei file.
-  - Lo apre il Main di MMC, quindi funziona dal menu del MiSTer (con `main=MiSTer_MediaCenter` nella sezione `[menu]`).
-  - Se lo scegli mentre gira un core che usa un altro Main (quello ufficiale o quello di Physical Disc), il MiSTer scrive "No rbf found!": torna prima al menu.
-  - Se un disco o lo stesso MMC sono già in funzione, non ne apre un secondo.
-- **Nuova immagine** con la scritta Ver. 4.6.3 H264 Jellyfin Client 1080 P. Compare solo quando apri MMC dallo script o dal file MGL. Quando MMC parte da solo per un DVD, un Video CD, un CD o DVD dati o un altro disco, l'immagine non si vede: si apre subito il video o l'elenco dei file.
+This is a fork of [bonna79/MiSTer_MediaCenter](https://github.com/bonna79/MiSTer_MediaCenter), based on version 4.6.3. It changes:
 
-**Aggiornare dalla 4.6.2:** lancia **Update_Mister_Media_Center** dal menu Scripts, oppure estrai lo zip della 4.6.3 sopra i file vecchi. Cambia il Main, quindi poi **riavvia il MiSTer**. `MiSTer.ini` e `mediacenter.ini` restano come sono.
+- **English is the main language.** Without an `MC_LANG` line in `mediacenter.ini` the menus are in English, and DVDs start with English audio, menus and subtitles when the disc has them. Before, the default was Italian.
+  - **For the Italian menu:** choose **Italiano** on the **Settings** page, **Menu language** row, or write `MC_LANG=it` in `mediacenter.ini`. Italian stays fully supported.
+  - The scripts (`Mister_Media_Center.sh`, `Update_Mister_Media_Center.sh`) follow the same choice: English, Italian with `MC_LANG=it`, Portuguese with `MC_LANG=pt`.
+- **Brazilian Portuguese menu:** choose **Português** on the Settings page (with the Brazil flag), or `MC_LANG=pt`. Portuguese is also among the audio and subtitle languages (`MC_AUDIO_LANG=pt`, `MC_SUB_LANG=pt`).
+- **Y/C (S-Video / composite) variant of the menu core** (being tested): a second menu core, `menu_mediacenter_yc.rbf`, for CRTs connected over S-Video or composite instead of SCART RGB. The FPGA has no room for the H.264 accelerator and the Y/C encoder together with the VGA scaler output, so this core leaves out the scaler picture on the analog pins (which MMC does not use with `vga_scaler=0`). With `vga_mode=svideo` or `vga_mode=cvbs` in `MiSTer.ini` the Main loads it by itself, if it is in `/media/fat/linux/`; otherwise it loads the RGB core.
+- **Update script:** `Update_Mister_Media_Center.sh` downloads the releases of this fork, not of the original project. Until this fork publishes its first release, the script stops with "GitHub does not answer" and changes nothing.
 
-Provata su un MiSTer vero dal 23 al 24 novembre 2026, su CRT Sony Trinitron (SCART RGB) e HDMI insieme:
+## What's new in version 4.6.3
 
-| Prova | Risultato |
+Version 4.6.3 adds the **menu in Japanese and Simplified Chinese**, the **flag of the language** on the Settings page, an entry to **open MMC from the MiSTer core list** and a **new picture**. The `MiSTer_MediaCenter` Main and the `mediacenter` player change; the menu core `menu_mediacenter.rbf` is the same as in 4.6.2.
+
+- **Menu in Japanese and Simplified Chinese:** besides Italian, English, Spanish, French and German. Choose it on the **Settings** page, **Menu language** row (日本語, 简体中文), or with a line in `mediacenter.ini`: `MC_LANG=ja` or `MC_LANG=zh`. It applies to the lists, the controls during DVD, Video CD, Super Video CD, DivX/Xvid, MKV and MP4 video, Jellyfin, CRT Adjust and Settings.
+  - The characters come from the free Noto Sans CJK font, drawn in advance for every size the menus use, so they read well both on the 15 kHz CRT and on the LCD TV over HDMI.
+  - In the Japanese and Chinese menus the rows are a little taller, to make room for the characters.
+  - The audio screen stays in English, and file names stay as they are written on the disc.
+- **Language flag:** on the Settings page, the flag of the menu language sits beside its name (Italy, United Kingdom, Spain, France, Germany, Japan, China), drawn as pixel art with solid colours and a light frame, easy to see on the CRT too.
+- **MMC from the core list:** the file `Mister_Media_Center.mgl` goes in `/media/fat/_Utility`. In the MiSTer menu it appears in the **Utility** folder of the core list: choosing it opens MMC like the script from Scripts, with its picture and the file list.
+  - The MMC Main opens it, so it works from the MiSTer menu (with `main=MiSTer_MediaCenter` in the `[menu]` section).
+  - If you choose it while a core runs with another Main (the official one or the Physical Disc one), the MiSTer shows "No rbf found!": go back to the menu first.
+  - If a disc or MMC itself is already running, it does not open a second one.
+- **New picture** with the words Ver. 4.6.3 H264 Jellyfin Client 1080 P. It shows only when you open MMC from the script or from the MGL file. When MMC starts by itself for a DVD, a Video CD, a data CD or DVD or another disc, the picture is not shown: the video or the file list opens straight away.
+
+**Updating from 4.6.2:** start **Update_Mister_Media_Center** from the Scripts menu, or extract the 4.6.3 zip over the old files. The Main changes, so then **restart the MiSTer**. `MiSTer.ini` and `mediacenter.ini` stay as they are.
+
+Tested on a real MiSTer from 23 to 24 November 2026, on a Sony Trinitron CRT (SCART RGB) and HDMI together:
+
+| Test | Result |
 | --- | --- |
-| Menu in giapponese e in cinese, anche dalla pagina Impostazioni | Si legge molto bene sul CRT e sul televisore LCD |
-| Bandiera accanto a Lingua menu | Funziona |
-| MMC dal file MGL nel menu del MiSTer | Si apre come dallo script |
-| MGL scelto dentro un core normale e dentro un core A0CD (altro Main) | "No rbf found!", come previsto |
-| Disco all'accensione: DVD video, DVD dati con DivX, XviD e MKV | Partono da soli come prima |
-| One Piece 1080p con salti | Acceleratore sempre acceso, 0 immagini perse dall'FPGA |
+| Japanese and Chinese menus, also from the Settings page | Read very well on the CRT and on the LCD TV |
+| Flag beside Menu language | Working |
+| MMC from the MGL file in the MiSTer menu | Opens as from the script |
+| MGL chosen inside a normal core and inside an A0CD core (other Main) | "No rbf found!", as expected |
+| Disc at power-on: video DVD, data DVD with DivX, XviD and MKV | Start by themselves as before |
+| One Piece 1080p with jumps | Accelerator always on, 0 pictures lost by the FPGA |
 
-## Novità della versione 4.6.2
+## What's new in version 4.6.2
 
-La 4.6.2 corregge due problemi: **l'acceleratore 1080p si spegneva dopo alcuni salti** nel video e **i file più grandi di 2 GB non comparivano negli elenchi**. Cambiano il core del menu `menu_mediacenter.rbf` e il lettore `mediacenter`. Il Main nasce dagli stessi sorgenti della 4.6.1.
+Version 4.6.2 fixes two problems: **the 1080p accelerator turned off after some jumps** in the video and **files larger than 2 GB did not appear in the lists**. The menu core `menu_mediacenter.rbf` and the `mediacenter` player change. The Main is built from the same sources as in 4.6.1.
 
-- **Acceleratore sempre acceso dopo i salti:** con PgGiù/PgSu (avanti e indietro veloce) e con sinistra/destra, dopo alcuni salti l'FPGA poteva ricevere ancora comandi del punto di prima. Rispondeva "unexpected command" e il lettore spegneva l'acceleratore fino alla fine del file: il 1080p diventava a scatti. Il problema c'era anche nella 4.6.1.
-  - Ora dopo ogni salto il core svuota per intero la coda dei comandi vecchi prima di ripartire (mc_acc tiene il motore fermo 1024 cicli invece di 32).
-  - Il nuovo core usa il **seed 16** del fitter, l'unico che rispetta tutti i tempi a 100 °C e a -40 °C, nei modelli lento e veloce del chip, sia in setup che in hold (margine minimo +0,094 ns). Il controllo dei semi ora guarda tutti questi casi, non uno solo.
-- **File oltre i 2 GB negli elenchi:** film MKV o MP4 più grandi di 2 GB non comparivano, nemmeno in una cartella semplice. Ora si vedono e si aprono come gli altri, anche oltre i 4 GB. La stessa correzione vale per le immagini DVD `.iso`.
-- **Nuova immagine** con la scritta Ver. 4.6.2 H264 Jellyfin Client 1080 P, mostrata solo quando si apre lo script dagli Scripts.
+- **Accelerator stays on after jumps:** with PgDn/PgUp (fast forward and rewind) and with left/right, after some jumps the FPGA could still receive commands from the previous position. It answered "unexpected command" and the player turned the accelerator off until the end of the file, so 1080p became jerky. The problem was also in 4.6.1.
+  - Now after every jump the core empties the whole queue of old commands before starting again (mc_acc holds the engine for 1024 cycles instead of 32).
+  - The new core uses fitter **seed 16**, the only one that meets all timing at 100 °C and -40 °C, in the slow and fast models of the chip, for both setup and hold (smallest margin +0.094 ns). The seed check now looks at all these cases, not just one.
+- **Files over 2 GB in the lists:** MKV or MP4 films larger than 2 GB did not appear, not even in a plain folder. Now they are listed and open like the others, also beyond 4 GB. The same fix applies to DVD `.iso` images.
+- **New picture** with the words Ver. 4.6.2 H264 Jellyfin Client 1080 P, shown only when the script is opened from Scripts.
 
-**Aggiornare dalla 4.6.1:** lancia **Update_Mister_Media_Center** dal menu Scripts, oppure estrai lo zip della 4.6.2 sopra i file vecchi. Cambia il core del menu, quindi poi **riavvia il MiSTer**. `MiSTer.ini` e `mediacenter.ini` restano come sono.
+**Updating from 4.6.1:** start **Update_Mister_Media_Center** from the Scripts menu, or extract the 4.6.2 zip over the old files. The menu core changes, so then **restart the MiSTer**. `MiSTer.ini` and `mediacenter.ini` stay as they are.
 
-Provata su un MiSTer vero il 21 e il 22 novembre 2026, in due giri (il secondo dopo aver spento del tutto il MiSTer), su CRT Sony Trinitron (SCART RGB) e HDMI insieme:
+Tested on a real MiSTer on 21 and 22 November 2026, in two rounds (the second after switching the MiSTer fully off), on a Sony Trinitron CRT (SCART RGB) and HDMI at the same time:
 
-| Prova | Risultato |
+| Test | Result |
 | --- | --- |
-| One Piece 1080p, 567 s con circa 38 salti | Acceleratore sempre acceso, 0 immagini perse dall'FPGA, 1,8% non mostrate (tutte attorno ai salti) |
-| One Piece 720p dopo lo spegnimento, circa 24 salti | Acceleratore sempre acceso, 0 perse, 2,7% non mostrate (attorno ai salti) |
-| HTC (scene pesanti) senza salti | 0% non mostrate, 300 immagini su 300 ogni 10 secondi |
-| File unico oltre i 4 GB (5 h 34 min), più di un'ora con salti fino a 5 h 23 min | Si vede nell'elenco; acceleratore sempre acceso, 116.241 immagini, 0 perse, 0,4% non mostrate |
-| DVD originale (menu, capitoli, salti, cambio audio) | Funziona come prima |
+| One Piece 1080p, 567 s with about 38 jumps | Accelerator always on, 0 pictures lost by the FPGA, 1.8% not shown (all around the jumps) |
+| One Piece 720p after power-off, about 24 jumps | Accelerator always on, 0 lost, 2.7% not shown (around the jumps) |
+| HTC (heavy scenes) without jumps | 0% not shown, 300 of 300 pictures every 10 seconds |
+| Single file over 4 GB (5 h 34 min), over an hour with jumps up to 5 h 23 min | Listed; accelerator always on, 116,241 pictures, 0 lost, 0.4% not shown |
+| Original DVD (menus, chapters, jumps, audio switch) | Works as before |
 
-## Novità della versione 4.6.1
+## What's new in version 4.6.1
 
-La 4.6.1 aggiunge il **menu in spagnolo, francese e tedesco**, rende più leggibili sul CRT le scritte della **schermata audio** e mette nello zip lo **script che installa o aggiorna MMC**. Cambiano solo il lettore `mediacenter` e gli script: il Main e il core del menu nascono dagli stessi sorgenti della 4.6.
+Version 4.6.1 adds **Spanish, French and German menus**, makes the **audio screen** text easier to read on a CRT and puts the **script that installs or updates MMC** in the zip. Only the `mediacenter` player and the scripts change: the Main and the menu core are built from the same sources as in 4.6.
 
-- **Menu in spagnolo, francese e tedesco:** oltre all'italiano e all'inglese. Si sceglie dalla pagina **Impostazioni**, riga **Lingua menu** (Italiano, English, Español, Français, Deutsch), oppure con una riga in `mediacenter.ini`: `MC_LANG=es`, `MC_LANG=fr` o `MC_LANG=de`. Valgono per tutto quello che vale per l'inglese: elenchi, comandi durante il video di DVD, Video CD, Super Video CD, DivX/Xvid, MKV e MP4, schermata audio, Jellyfin, Regola CRT e Impostazioni.
-  - Il carattere piccolo dei menu ha ora le **lettere accentate** (à, é, ñ, ç, ü, ß…), quindi le parole si leggono intere anche sul CRT.
-  - I nomi dei file restano come sono scritti sul disco.
-  - Cinese e giapponese arriveranno più avanti: servono migliaia di caratteri e un carattere più grande.
-- **Schermata audio più leggibile sul CRT:** la riga dei tasti in basso (Start Play, Select Pausa, B Stop…) e le scritte sotto i pulsanti (◄ L Select B R ►) ora sono **gialle** (FFFF00) invece che grigio scuro. Le scritte dell'equalizzatore restano come prima.
-- **Script per installare o aggiornare MMC nello zip:** `Update_Mister_Media_Center.sh` va in `/media/fat/Scripts` insieme a `Mister_Media_Center.sh`. Dal menu **Scripts** scarica l'ultima release da GitHub: su un MiSTer senza MMC installa tutto, se MMC c'è già sostituisce solo i file cambiati. Come si usa è spiegato in [Installare o aggiornare con lo script](#installare-o-aggiornare-con-lo-script).
+- **Spanish, French and German menus:** in addition to Italian and English. Choose it on the **Settings** page, **Menu language** row (Italiano, English, Español, Français, Deutsch), or with a line in `mediacenter.ini`: `MC_LANG=es`, `MC_LANG=fr` or `MC_LANG=de`. They cover everything English covers: lists, controls during DVD, Video CD, Super Video CD, DivX/Xvid, MKV and MP4 playback, audio screen, Jellyfin, CRT Adjust and Settings.
+  - The small menu font now has **accented letters** (à, é, ñ, ç, ü, ß…), so words read in full on a CRT too.
+  - File names stay as they are written on the disc.
+  - Chinese and Japanese will come later: they need thousands of characters and a bigger font.
+- **Audio screen easier to read on a CRT:** the keys line at the bottom (Start Play, Select Pause, B Stop…) and the captions under the buttons (◄ L Select B R ►) are now **yellow** (FFFF00) instead of dark grey. The equalizer labels stay as before.
+- **Install or update script in the zip:** `Update_Mister_Media_Center.sh` goes in `/media/fat/Scripts` next to `Mister_Media_Center.sh`. From the **Scripts** menu it downloads the latest release from GitHub: on a MiSTer without MMC it installs everything, if MMC is already there it replaces only the files that changed. How to use it is explained in [Installing or updating with the script](#installing-or-updating-with-the-script).
 
-**Aggiornare dalla 4.6:** lancia **Update_Mister_Media_Center** dal menu Scripts (se non ce l'hai ancora, vedi [Installare o aggiornare con lo script](#installare-o-aggiornare-con-lo-script)), oppure estrai lo zip della 4.6.1 sopra i file vecchi. Poi riavvia il MiSTer. `MiSTer.ini` e `mediacenter.ini` restano come sono.
+**Updating from 4.6:** start **Update_Mister_Media_Center** from the Scripts menu (if you do not have it yet, see [Installing or updating with the script](#installing-or-updating-with-the-script)), or extract the 4.6.1 zip over the old files. Then restart the MiSTer. `MiSTer.ini` and `mediacenter.ini` stay as they are.
 
-Provata su un MiSTer vero il 14 e il 15 novembre 2026, su CRT Sony Trinitron (SCART RGB) e HDMI insieme:
+Tested on a real MiSTer on 14 and 15 November 2026, on a Sony Trinitron CRT (SCART RGB) and HDMI at the same time:
 
-| Prova | Risultato |
+| Test | Result |
 | --- | --- |
-| Menu in spagnolo, francese e tedesco, anche dalla pagina Impostazioni | Funziona |
-| Lettere accentate nei menu | Funzionano |
-| Schermata audio con la riga dei tasti e le scritte dei pulsanti gialle | Funziona |
-| Aggiornamento con lo script: Main in uso e lettore sostituiti, seconda volta "Hai gia' la versione v4.6" | Funziona |
-| Promemoria dello script quando `MiSTer.ini` non avvia ancora il Main di MMC | Funziona |
+| Spanish, French and German menus, also from the Settings page | Working |
+| Accented letters in the menus | Working |
+| Audio screen with yellow keys line and button captions | Working |
+| Update with the script: Main in use and player replaced, second run "You already have version v4.6" | Working |
+| Script reminder when `MiSTer.ini` does not start the MMC Main yet | Working |
 
-## Novità della versione 4.6
+## What's new in version 4.6
 
-La 4.6 aggiunge il **menu in inglese**, la pagina **Impostazioni**, il **ritardo audio regolabile durante il film** e i **sottotitoli testo** per i file. Cambia solo il lettore `mediacenter`: il Main e il core del menu sono gli stessi della 4.5.
+Version 4.6 adds an **English menu**, the **Settings** page, an **audio delay you can adjust during the film** and **text subtitles** for files. Only the `mediacenter` player changes: the Main and the menu core are the same as in 4.5.
 
-- **Menu in inglese:** con `MC_LANG=en` in `mediacenter.ini`, oppure dalla pagina Impostazioni, le scritte di MMC sono in inglese: elenchi, comandi durante il video, schermata audio, Jellyfin e Regola CRT. Senza questa riga resta tutto in italiano come prima.
-- **Pagina Impostazioni:** la voce **Impostazioni** nell'elenco delle sorgenti, prima di Regola CRT, permette di scegliere senza scrivere a mano nel file:
-  - **Lingua menu:** italiano o inglese (dalla 4.6.1 anche spagnolo, francese e tedesco). Vale subito dopo il salvataggio.
-  - **Lingua audio** e **Sottotitoli:** la lingua preferita per i DVD e per i file (italiano, inglese, francese, tedesco, spagnolo, giapponese). I sottotitoli si possono anche spegnere.
-  - **Ritardo audio:** da -1000 a +1000 ms, a passi di 10 ms. Un valore positivo sposta l'audio più tardi.
-  - **Interlacciato:** Sì (ideale per CRT) oppure No. È l'impostazione `MC_FIELDS`.
-  - Un collegamento a **Regola CRT** per dimensioni e posizione.
-  - **A** salva, **B** annulla. Si salvano in `mediacenter.ini` solo le righe cambiate, le altre restano come sono. Lingua audio, sottotitoli, ritardo e interlacciato valgono dal prossimo video.
-- **Riquadro Start durante il film:** **Start** apre un riquadro con tre righe. **▲▼** scelgono la riga e **◄►** cambiano il valore.
-  - **Formato:** come prima (Auto, 4:3, 16:9, Cinema 1,85:1, Anamorfico 2,35:1, Pieno, Pan & scan).
-  - **Ritardo audio:** a passi di 10 ms. Mentre lo cambi il film va in pausa, così l'audio non salta. **A** (Applica) lo conferma, risincronizza l'audio e lo salva in `mediacenter.ini`. Se chiudi senza A il ritardo resta quello di prima.
-  - **Interlacciato:** Sì o No, subito. Viene salvato anche questo.
-- **Sottotitoli testo per i file:**
-  - **File esterni** `.srt`, `.ass`, `.ssa` e `.vtt` accanto al video, con lo stesso nome: `film.srt`, oppure con la lingua nel nome, come `film.ita.srt` o `film.en.srt`. I file `.srt` salvati da Windows con le lettere accentate si leggono correttamente.
-  - **Tracce dentro i file:** SRT, ASS/SSA e WebVTT negli **MKV**, sottotitoli testo (mov_text) negli **MP4**.
-  - Il tasto **A** passa da spenti alla traccia 1, alla 2 e così via. Nella barra dei comandi si vede la traccia, per esempio "Sott. 1/2 ita".
-  - Se non hai scelto una lingua nelle Impostazioni, un file esterno si accende da solo. Con una lingua scelta parte la traccia di quella lingua.
-  - I sottotitoli sono disegnati sopra il video, quindi funzionano anche con l'acceleratore 1080p e sul CRT. Si nascondono mentre ci sono i comandi a schermo.
-  - I sottotitoli a immagini (PGS dei Blu-ray, VobSub, DVB) nei file non sono ancora supportati. Quelli dei DVD funzionano come prima.
-- **Nuova immagine** con la scritta Ver. 4.6 H264 Jellyfin Client 1080 P, mostrata solo quando si apre lo script dagli Scripts.
+- **English menu:** with `MC_LANG=en` in `mediacenter.ini`, or from the Settings page, MMC's text is in English: lists, controls during the video, audio screen, Jellyfin and CRT Adjust. Without this line everything stays in Italian as before.
+- **Settings page:** the **Settings** entry in the list of sources, before CRT Adjust, lets you choose without editing the file by hand:
+  - **Menu language:** Italian or English (from 4.6.1 also Spanish, French and German). It applies at once after saving.
+  - **Audio language** and **Subtitles:** the preferred language for DVDs and files (Italian, English, French, German, Spanish, Japanese). Subtitles can also be turned off.
+  - **Audio delay:** from -1000 to +1000 ms, in 10 ms steps. A positive value moves the sound later.
+  - **Interlaced:** Yes (best for CRT) or No. This is the `MC_FIELDS` setting.
+  - A link to **CRT Adjust** for size and position.
+  - **A** saves, **B** cancels. Only the changed lines are written to `mediacenter.ini`; the others stay as they are. Audio language, subtitles, delay and interlaced apply from the next video.
+- **Start box during the film:** **Start** opens a box with three rows. **▲▼** choose the row and **◄►** change the value.
+  - **Format:** as before (Auto, 4:3, 16:9, Cinema 1.85:1, Anamorphic 2.35:1, Full, Pan & scan).
+  - **Audio delay:** in 10 ms steps. While you change it the film pauses, so the sound does not jump. **A** (Apply) confirms it, lines the sound up again and saves it to `mediacenter.ini`. If you close without A, the delay stays as it was.
+  - **Interlaced:** Yes or No, at once. This is saved too.
+- **Text subtitles for files:**
+  - **External files** `.srt`, `.ass`, `.ssa` and `.vtt` next to the video, with the same name: `film.srt`, or with the language in the name, such as `film.ita.srt` or `film.en.srt`. `.srt` files saved on Windows with accented letters are read correctly.
+  - **Tracks inside files:** SRT, ASS/SSA and WebVTT in **MKV**, text subtitles (mov_text) in **MP4**.
+  - The **A** button goes from off to track 1, track 2 and so on. The controls bar shows the track, for example "Sott. 1/2 ita" (with the English menu: "Subs 1/2 ita").
+  - If you have not chosen a language in Settings, an external file turns on by itself. With a language chosen, the track in that language starts.
+  - Subtitles are drawn over the video, so they also work with the 1080p accelerator and on the CRT. They hide while the on-screen controls are shown.
+  - Picture subtitles (Blu-ray PGS, VobSub, DVB) in files are not supported yet. DVD subtitles work as before.
+- **New picture** with the words Ver. 4.6 H264 Jellyfin Client 1080 P, shown only when the script is opened from Scripts.
 
-**Aggiornare dalla 4.5:** estrai lo zip della 4.6 sopra i file vecchi. Basterebbe sostituire `/media/fat/linux/mediacenter`, perché il Main e il core sono gli stessi della 4.5. `MiSTer.ini` e `mediacenter.ini` restano come sono.
+**Updating from 4.5:** extract the 4.6 zip over the old files. Replacing `/media/fat/linux/mediacenter` would be enough, because the Main and the core are the same as in 4.5. `MiSTer.ini` and `mediacenter.ini` stay as they are.
 
-Provata su un MiSTer vero il 14 novembre 2026, su CRT Sony Trinitron (SCART RGB) e HDMI insieme:
+Tested on a real MiSTer on 14 November 2026, on a Sony Trinitron CRT (SCART RGB) and HDMI together:
 
-| Prova | Risultato |
+| Test | Result |
 | --- | --- |
-| Menu in inglese con `MC_LANG=en` | Funziona |
-| Pagina Impostazioni | Funziona |
-| Riquadro Start con formato, ritardo audio e interlacciato | Funziona |
-| Sottotitoli esterni `.srt` | Funzionano |
-| Sottotitoli dentro MKV (SRT, ASS) e MP4 | Funzionano |
-| Ritardo audio dal riquadro Start durante un DVD | Funziona |
-| Immagine 4.6 all'apertura dello script, Build 225 | Funziona |
+| English menu with `MC_LANG=en` | Working |
+| Settings page | Working |
+| Start box with format, audio delay and interlaced | Working |
+| External `.srt` subtitles | Working |
+| Subtitles inside MKV (SRT, ASS) and MP4 | Working |
+| Audio delay from the Start box during a DVD | Working |
+| 4.6 picture when the script opens, Build 225 | Working |
 
-## Novità della versione 4.5
+## What's new in version 4.5
 
-La 4.5 aggiunge il collegamento a **Jellyfin**, una nuova schermata audio, i CD audio dentro MMC e altri formati audio, e allinea il Main a quello ufficiale del MiSTer. Il core del menu è lo stesso della 4.0.
+Version 4.5 adds the **Jellyfin** connection, a new audio screen, audio CDs inside MMC and more audio formats, and brings the Main up to date with the official MiSTer Main. The menu core is the same as in 4.0.
 
-- **Client Jellyfin:** MMC si collega a un server [Jellyfin](https://jellyfin.org) della rete di casa, per esempio sul Mac o sul PC, e mostra film, serie e musica, con **Continua a guardare**. Il codice è scritto apposta per MMC sulle API pubbliche di Jellyfin.
-  - MMC trova il server da solo nella rete, oppure il suo indirizzo si scrive in `mediacenter.ini` (`MC_JELLYFIN=`). Il primo accesso si fa con il codice **Quick Connect** oppure con utente e password.
-  - I file che MMC sa leggere arrivano così come sono: un H.264 1080p usa l'acceleratore FPGA come un file sulla SD.
-  - Gli altri (HEVC, AV1, VP9, 10 bit, 4K…) li converte il server in H.264. Per i video a 24/25 immagini al secondo chiede **1080p a 8 Mbit/s**, per quelli più veloci **720p a 6 Mbit/s**, e quelli oltre i 30 fps il server li porta a 30. Sono valori che l'acceleratore regge con margine.
-  - MMC riprende dal punto in cui ti eri fermato, anche se l'avevi lasciato in Jellyfin sul computer. La ripresa parte dall'immagine chiave precedente, senza scatti.
-  - La musica si ascolta nella schermata audio, con i nomi di album e brani.
-  - Per installare e configurare il server segui la [documentazione ufficiale di Jellyfin](https://jellyfin.org/docs/general/installation/) e la pagina su [Quick Connect](https://jellyfin.org/docs/general/server/quick-connect/). I dettagli per MMC sono nella sezione [Jellyfin](#jellyfin).
-- **Nuova schermata audio:** onde stereo (blu il canale sinistro, rosso il destro), il tempo, i comandi e un **equalizzatore a 6 bande** (60, 170, 470, 1,3k, 3,6k e 10k Hz) con il **volume** da 0 a -5 dB.
-  - L'equalizzatore si apre con **Y** e le regolazioni restano salvate in `/media/fat/linux/mediacenter_eq.cfg`.
-  - **A** accende il salvaschermo e **B** ferma subito il suono.
-  - La schermata è larga 640 punti per stare dentro il CRT. `MC_AUDIO_W=720` in `mediacenter.ini` la riporta a tutta larghezza, `MC_AUDIO_SIMPLE=1` rimette la schermata vecchia.
-- **CD audio dentro MMC:** il CD nel lettore e le immagini `.bin`/`.cue` audio si ascoltano nella schermata audio, con i nomi dal **CD-Text** e i brani di seguito senza pause. Se in `MiSTer.ini` non c'è `AUDIOCD=`, il Main apre i CD audio con MMC.
-- **Altri formati audio:** file **Opus** e moduli tracker (**MOD, XM, S3M, IT**, MED, MTM, 669, OKT, STM…) con [libxmp](https://github.com/libxmp/libxmp) 4.6.3 (licenza MIT).
-- **Main allineato a quello ufficiale dell'11 novembre 2026** ([Main_MiSTer](https://github.com/MiSTer-devel/Main_MiSTer)): arrivano la nuova mappatura dei controller (**joymap v4**), il force feedback chiesto dai core e le novità di Minimig/CD32, Atari ST, Apple IIgs e degli altri core uscite dopo il 16 ottobre. Le parti di MMC (riconoscimento dei dischi, conversione dei colori, CRT) restano come prima.
-- **Lo script ora si chiama `Mister_Media_Center.sh`** (prima `mediacenter.sh`): fa le stesse cose, cambia solo il nome. Il nome non ha spazi perché il Main del MiSTer non avvia gli script con spazi nel nome.
-- **Nuova immagine** con la scritta Ver. 4.5 H264 Jellyfin Client 1080 P, mostrata 3 secondi solo quando si apre lo script dagli Scripts. Quando parte un DVD, un Video CD o un CD audio si va subito al disco, come nelle versioni precedenti.
+- **Jellyfin client:** MMC connects to a [Jellyfin](https://jellyfin.org) server on your home network, for example on a Mac or PC, and shows movies, series and music, with **Continue watching**. The code is written for MMC from Jellyfin's public API.
+  - MMC finds the server on the network by itself, or you write its address in `mediacenter.ini` (`MC_JELLYFIN=`). The first sign-in uses a **Quick Connect** code or a user name and password.
+  - Files MMC can read arrive as they are: an H.264 1080p file uses the FPGA accelerator just like a file on the SD card.
+  - The others (HEVC, AV1, VP9, 10-bit, 4K…) are converted to H.264 by the server. For video at 24/25 frames per second MMC asks for **1080p at 8 Mbit/s**, for faster video **720p at 6 Mbit/s**, and video above 30 fps is brought down to 30 by the server. These are values the accelerator handles with room to spare.
+  - MMC resumes where you stopped, even if you stopped in Jellyfin on the computer. Resuming starts from the previous key picture, without stutter.
+  - Music plays in the audio screen, with album and track names.
+  - To install and set up the server, follow the [official Jellyfin documentation](https://jellyfin.org/docs/general/installation/) and the [Quick Connect](https://jellyfin.org/docs/general/server/quick-connect/) page. The MMC details are in the [Jellyfin](#jellyfin) section.
+- **New audio screen:** stereo waves (blue the left channel, red the right), the time, the controls and a **6-band equalizer** (60, 170, 470, 1.3k, 3.6k and 10k Hz) with **volume** from 0 to -5 dB.
+  - **Y** opens the equalizer, and the settings are saved in `/media/fat/linux/mediacenter_eq.cfg`.
+  - **A** turns on the screen saver and **B** stops the sound at once.
+  - The screen is 640 dots wide so it fits inside the CRT. `MC_AUDIO_W=720` in `mediacenter.ini` brings back the full width, `MC_AUDIO_SIMPLE=1` the old screen.
+- **Audio CDs inside MMC:** the CD in the drive and audio `.bin`/`.cue` images play in the audio screen, with names from **CD-Text** and tracks one after the other without gaps. When `AUDIOCD=` is not in `MiSTer.ini`, the Main opens audio CDs with MMC.
+- **More audio formats:** **Opus** files and tracker modules (**MOD, XM, S3M, IT**, MED, MTM, 669, OKT, STM…) through [libxmp](https://github.com/libxmp/libxmp) 4.6.3 (MIT licence).
+- **Main up to date with the official Main of 11 November 2026** ([Main_MiSTer](https://github.com/MiSTer-devel/Main_MiSTer)): it brings the new controller mapping (**joymap v4**), force feedback requested by cores, and the Minimig/CD32, Atari ST, Apple IIgs and other core updates released after 16 October. The MMC parts (disc detection, colour conversion, CRT) stay as before.
+- **The script is now called `Mister_Media_Center.sh`** (before: `mediacenter.sh`): it does the same things, only the name changes. The name has no spaces because the MiSTer Main does not start scripts with spaces in their name.
+- **New picture** with the words Ver. 4.5 H264 Jellyfin Client 1080 P, shown for 3 seconds only when the script is opened from Scripts. When a DVD, a Video CD or an audio CD starts, it goes straight to the disc, as in earlier versions.
 
-**Aggiornare dalla 4.0:** estrai lo zip della 4.5 sopra i file vecchi e cancella il vecchio script `/media/fat/Scripts/mediacenter.sh`, altrimenti negli Scripts compaiono due voci. Poi riavvia il MiSTer. `MiSTer.ini` e `mediacenter.ini` restano come sono.
+**Updating from 4.0:** extract the 4.5 zip over the old files and delete the old script `/media/fat/Scripts/mediacenter.sh`, otherwise Scripts shows two entries. Then restart the MiSTer. `MiSTer.ini` and `mediacenter.ini` stay as they are.
 
-Provata su un MiSTer vero l'11 e il 12 novembre 2026, su CRT Sony Trinitron (SCART RGB) e HDMI insieme, con il server Jellyfin ufficiale su un Mac mini M2 Pro:
+Tested on a real MiSTer on 11 and 12 November 2026, on a Sony Trinitron CRT (SCART RGB) and HDMI together, with the official Jellyfin server on a Mac mini M2 Pro:
 
-| Prova | Risultato |
+| Test | Result |
 | --- | --- |
-| Controller con la nuova mappatura (joymap v4), nel menu e in MMC | Funzionano |
-| DVD originale, CD audio, DVD dati, CRT a 15 kHz | Funzionano come nella 4.0 |
-| CD audio, file Opus, moduli tracker, schermata audio con equalizzatore e volume | Funzionano |
-| Jellyfin: Inuyasha H.264 1440x810 MKV, file originale con l'acceleratore | 1410 s, 0,0% di immagini non mostrate, nessuna persa dall'FPGA |
-| Jellyfin: Tears of Steel H.264 1728x720, file originale | 734 s con lo 0,0% di immagini non mostrate |
-| Jellyfin: video HEVC a 30 fps convertito dal server in 720p | 0,8% di immagini non mostrate |
-| Jellyfin: video HEVC a 59,94 fps convertito in 720p a 30 fps | 0,3% di immagini non mostrate |
-| Jellyfin: ripresa dal punto lasciato | 48 immagini pronte in 0,24 s, nessuna saltata, audio pulito |
-| Jellyfin: musica FLAC e MP3 | File originali nella schermata audio, nessun problema |
+| Controllers with the new mapping (joymap v4), in the menu and in MMC | Working |
+| Original DVD, audio CD, data DVD, 15 kHz CRT | Working as in 4.0 |
+| Audio CD, Opus files, tracker modules, audio screen with equalizer and volume | Working |
+| Jellyfin: Inuyasha H.264 1440x810 MKV, original file with the accelerator | 1410 s, 0.0% of pictures not shown, none lost by the FPGA |
+| Jellyfin: Tears of Steel H.264 1728x720, original file | 734 s with 0.0% of pictures not shown |
+| Jellyfin: HEVC video at 30 fps converted by the server to 720p | 0.8% of pictures not shown |
+| Jellyfin: HEVC video at 59.94 fps converted to 720p at 30 fps | 0.3% of pictures not shown |
+| Jellyfin: resume where you left off | 48 pictures ready in 0.24 s, none skipped, clean sound |
+| Jellyfin: FLAC and MP3 music | Original files in the audio screen, no problems |
 
-## Novità della versione 4.0
+## What's new in version 4.0
 
-La 4.0 porta nell'FPGA anche la lettura del **CABAC**, la parte più pesante della decodifica H.264: fino alla 3.6 la faceva l'ARM, che poi mandava al core circa 1 MB di comandi per ogni immagine. Ora l'ARM manda al core solo i byte compressi del video e non fa quasi più niente.
+4.0 also moves the reading of **CABAC**, the heaviest part of H.264 decoding, into the FPGA: up to 3.6 the ARM did it, then sent the core about 1 MB of commands for every picture. Now the ARM sends the core only the compressed bytes of the video and has almost nothing left to do.
 
-- **Il lettore CABAC nell'FPGA:** un nuovo blocco del core (`acc_parse`, con il decodificatore aritmetico `cab_dec`) legge le slice CABAC bit per bit, ricava i tipi di macroblocco, i vettori di movimento, le previsioni intra e i coefficienti, e passa al motore gli stessi comandi che prima scriveva l'ARM. L'ARM lavora 0,3-0,4 ms per immagine invece di 1,7-26,7 ms, e scrive in memoria 10-20 KB per immagine invece di 0,5-1,3 MB.
-- **Tre clock separati:** il motore gira a 100 MHz, il lettore CABAC a 85,7 MHz e il resto del core a 108 MHz, con code di passaggio fra le zone. Così ogni parte rispetta i tempi anche con il chip pieno al 94%.
-- **Più margine nelle scene pesanti:** HTC.mp4 (1080p a 30 fps), il file più al limite con la 3.6, passa da 6 a 1 immagine in ritardo e l'ARM da 26,7 a 0,4 ms per immagine. L'attesa della memoria dell'FPGA scende in tutti i file provati.
-- **Stesse immagini della 3.6:** le immagini fatte con il CABAC nell'FPGA sono state confrontate in simulazione con quelle della 3.6 su 11 video di prova: identiche byte per byte.
-- **Sempre una strada di ritorno:** i video H.264 CAVLC usano l'acceleratore come nella 3.6. Se il lettore CABAC trova una slice rovinata, il CABAC torna sull'ARM fino alla prossima immagine IDR. `MC_NOCABAC=1` in `mediacenter.ini` fa leggere il CABAC all'ARM come nella 3.6 (solo per i confronti).
-- **Nuova immagine** con la scritta Ver. 4.0 H264 1080P e il numero della build, mostrata 3 secondi quando si avvia lo script mediacenter dagli Scripts.
+- **The CABAC reader in the FPGA:** a new block of the core (`acc_parse`, with the arithmetic decoder `cab_dec`) reads the CABAC slices bit by bit, works out the macroblock types, motion vectors, intra predictions and coefficients, and hands the engine the same commands the ARM used to write. The ARM spends 0.3-0.4 ms per picture instead of 1.7-26.7 ms, and writes 10-20 KB per picture to memory instead of 0.5-1.3 MB.
+- **Three separate clocks:** the engine runs at 100 MHz, the CABAC reader at 85.7 MHz and the rest of the core at 108 MHz, with queues between the zones. This way every part meets timing even with the chip 94% full.
+- **More headroom in heavy scenes:** HTC.mp4 (1080p at 30 fps), the file closest to the limit with 3.6, goes from 6 late pictures to 1 and the ARM from 26.7 to 0.4 ms per picture. The FPGA's memory wait drops on every file tested.
+- **The same pictures as 3.6:** the pictures made with CABAC in the FPGA were compared in simulation with those of 3.6 on 11 test videos: identical byte for byte.
+- **Always a way back:** CAVLC H.264 video uses the accelerator as in 3.6. If the CABAC reader finds a damaged slice, CABAC goes back to the ARM until the next IDR picture. `MC_NOCABAC=1` in `mediacenter.ini` has the ARM read CABAC as in 3.6 (for comparisons only).
+- **New picture** reading Ver. 4.0 H264 1080P with the build number, shown for 3 seconds when the mediacenter script is started from Scripts.
 
-Il core del menu della 4.0 usa il 94% della logica (39.305 ALM), il 43% dei blocchi di memoria interna e il 74% dei moltiplicatori dell'FPGA. Rispetta tutti i tempi a 100 °C e a -40 °C, nei modelli lento e veloce del chip (seed 12 del fitter, margine minimo +0,014 ns sull'uscita HDMI). Il lettore e il core vanno aggiornati insieme: con un core più vecchio il lettore lascia il CABAC all'ARM.
+The 4.0 menu core uses 94% of the FPGA's logic (39,305 ALMs), 43% of the internal memory blocks and 74% of the multipliers. It meets all timing at 100 °C and -40 °C, in the slow and fast models of the chip (fitter seed 12, smallest margin +0.014 ns on the HDMI output). The player and the core must be updated together: with an older core the player leaves CABAC to the ARM.
 
-Provata su un MiSTer vero il 9 novembre 2026, su CRT Sony Trinitron (SCART RGB, 480i) e HDMI insieme. Tutte le prove dal menu, con l'audio sempre pulito e nessuna immagine persa dall'FPGA:
+Tested on a real MiSTer on 9 November 2026, on a Sony Trinitron CRT (SCART RGB, 480i) and HDMI together. Every test from the menu, with the sound always clean and no picture lost by the FPGA:
 
-| Prova | 3.6 | 4.0 |
+| Test | 3.6 | 4.0 |
 | --- | --- | --- |
-| One Piece Episodio 940, H.264 1920x1080 | 0,0%, ARM 12,3 ms per immagine | **0,1%**, nessuna in ritardo, ARM **0,3 ms** |
-| HTC.mp4, H.264 1920x1080 a 29,97 fps, tutto | 0,2%, 6 in ritardo, ARM 26,7 ms (al limite) | **0,1%**, 1 in ritardo, ARM **0,4 ms** |
-| Tears of Steel, H.264 1728x720 2,40:1 | 0,0%, ARM 3,8 ms | **0,1%**, 3 in ritardo nei primi secondi, ARM **0,3 ms** |
-| One Piece Episodio 938, H.264 1280x720 | 0,1%, ARM 1,7 ms | **0,1%**, nessuna in ritardo, ARM **0,3 ms** |
-| Inuyasha, H.264 1440x810, MKV da DVD-R | 0,0%, ARM 5,6 ms | **0,0%**, nessuna in ritardo, ARM **0,4 ms** |
-| Sega intro, H.264 lossless (lo fa l'ARM) | logo visibile | logo visibile, nessuna in ritardo |
-| DivX 576x432, DVD originale con menu, tracce audio e sottotitoli, Video CD | funzionano | funzionano come prima |
+| One Piece Episode 940, H.264 1920x1080 | 0.0%, ARM 12.3 ms per picture | **0.1%**, none late, ARM **0.3 ms** |
+| HTC.mp4, H.264 1920x1080 at 29.97 fps, whole file | 0.2%, 6 late, ARM 26.7 ms (at the limit) | **0.1%**, 1 late, ARM **0.4 ms** |
+| Tears of Steel, H.264 1728x720 2.40:1 | 0.0%, ARM 3.8 ms | **0.1%**, 3 late in the first seconds, ARM **0.3 ms** |
+| One Piece Episode 938, H.264 1280x720 | 0.1%, ARM 1.7 ms | **0.1%**, none late, ARM **0.3 ms** |
+| Inuyasha, H.264 1440x810, MKV from DVD-R | 0.0%, ARM 5.6 ms | **0.0%**, none late, ARM **0.4 ms** |
+| Sega intro, lossless H.264 (done by the ARM) | logo visible | logo visible, none late |
+| DivX 576x432, original DVD with menus, audio tracks and subtitles, Video CD | work | work as before |
 
-## Novità della versione 3.6
+## What's new in version 3.6
 
-La 3.6 porta l'acceleratore H.264 nell'FPGA anche ai video **720p**, **810p** e ai film in formato cinema come **Tears of Steel (1728x720)**, e lo rende più veloce nel 1080p.
+3.6 brings the H.264 accelerator in the FPGA to **720p** and **810p** video and to cinema-format films such as **Tears of Steel (1728x720)**, and makes it faster on 1080p.
 
-- **Acceleratore anche per 720p, 810p e altre larghezze:** fino alla 3.5 l'FPGA ricostruiva solo i video larghi 1920 punti. Ora prende tutti i video H.264 a 8 bit, 4:2:0, progressivi da 1024x400 a 2048x1088. Il core del menu copia poi l'immagine nel framebuffer portandola alla misura dello schermo, con gli stessi punti e le stesse righe che sceglieva l'ARM. Tears of Steel passa dal 29,6% di immagini non mostrate allo 0,0%, e l'ARM da circa 41 ms a 3,8 ms per immagine. Con un core del menu più vecchio il lettore spegne da solo l'acceleratore per queste misure.
-- **Video 1440x810 con l'acceleratore:** per esempio gli MKV di Inuyasha. Il core restringe l'immagine a 960x405 con lo stesso restringimento 3:2 del 1080p; all'ARM restano circa 6 ms per immagine invece di 17.
-- **FPGA più veloce nel 1080p:** il motore legge le finestre di riferimento del macroblocco successivo mentre calcola quello attuale, legge con una finestra sola i blocchi piccoli vicini con lo stesso vettore e il filtro anti-blocchi scrive due parole per volta in memoria. HTC.mp4 passa da 23,5 a 20,3 ms di lavoro dell'FPGA per immagine (-14%): più margine per le scene pesanti.
-- **Partenza più sicura:** con l'acceleratore il lettore prepara 48 immagini prima di partire (prima 24) e tiene sempre liberi 10 posti dell'FPGA; HTC.mp4 non ha più immagini in ritardo all'inizio (prima 6). Senza acceleratore ne prepara 24 (prima 12) e le aspetta anche dopo un salto: un 720p con due salti passa da 5 immagini in ritardo a nessuna.
-- **Film più larghi del 16:9 anche senza acceleratore:** quando il video lo decodifica l'ARM, un film 2,40:1 ristretto alla sua finestra resta in YUV (i colori li converte l'FPGA) e il restringimento usa le istruzioni NEON del processore: il disegno di un'immagine passa da 14,3 a 7,8 ms.
-- **Nuova immagine** con la scritta Ver. 3.6, mostrata 3 secondi solo quando si avvia lo script mediacenter dagli Scripts (non quando parte un DVD, un Video CD o un Super Video CD).
+- **Accelerator for 720p, 810p and other widths too:** up to 3.5 the FPGA only rebuilt video 1920 pixels wide. Now it takes all 8-bit, 4:2:0, progressive H.264 video from 1024x400 to 2048x1088. The menu core then copies the picture into the frame buffer at the size of the screen, taking the same pixels and lines the ARM used to take. Tears of Steel goes from 29.6% of pictures not shown to 0.0%, and the ARM from about 41 ms to 3.8 ms per picture. With an older menu core the player turns the accelerator off by itself for these sizes.
+- **1440x810 video with the accelerator:** for example Inuyasha's MKVs. The core narrows the picture to 960x405 with the same 3:2 narrowing as 1080p; the ARM spends about 6 ms per picture instead of 17.
+- **Faster FPGA on 1080p:** the engine reads the reference windows of the next macroblock while it calculates the current one, reads small neighbouring blocks with the same vector through a single window, and the deblocking filter writes two words at a time to memory. HTC.mp4 goes from 23.5 to 20.3 ms of FPGA work per picture (-14%): more headroom for heavy scenes.
+- **Safer start:** with the accelerator the player prepares 48 pictures before starting (before, 24) and always keeps 10 FPGA places free; HTC.mp4 no longer has late pictures at the start (before, 6). Without the accelerator it prepares 24 (before, 12) and waits for them after a seek too: a 720p with two seeks goes from 5 late pictures to none.
+- **Films wider than 16:9 without the accelerator too:** when the ARM decodes the video, a 2.40:1 film narrowed to its window stays in YUV (the FPGA converts the colours) and the narrowing uses the processor's NEON instructions: drawing a picture goes from 14.3 to 7.8 ms.
+- **New picture** reading Ver. 3.6, shown for 3 seconds only when the mediacenter script is started from Scripts (not when a DVD, Video CD or Super Video CD starts).
 
-Il core del menu della 3.6 usa il 78% della logica, il 37% dei blocchi di memoria interna e l'85% dei moltiplicatori dell'FPGA, e rispetta i tempi a 108 MHz a 100 °C e a -40 °C (seed 9 del fitter, margine +0,066 ns). Il lettore e il core vanno aggiornati insieme.
+The 3.6 menu core uses 78% of the FPGA's logic, 37% of the internal memory blocks and 85% of the multipliers, and meets timing at 108 MHz at 100 °C and -40 °C (fitter seed 9, margin +0.066 ns). The player and the core must be updated together.
 
-Provata su un MiSTer vero il 29–31 ottobre 2026, su CRT Sony Trinitron (SCART RGB, 480i) e HDMI insieme. Tutte le prove dal menu, con l'audio sempre pulito:
+Tested on a real MiSTer on 29–31 October 2026, on a Sony Trinitron CRT (SCART RGB, 480i) and HDMI together. Every test from the menu, with the sound always clean:
 
-| Prova | Prima | 3.6 |
+| Test | Before | 3.6 |
 | --- | --- | --- |
-| Tears of Steel, H.264 1728x720 2,40:1, i primi 241 s, con le scene più pesanti, da USB | 29,6% di immagini non mostrate, ARM circa 41 ms per immagine (al limite) | **0,0%**, nessuna in ritardo, nessuna persa dall'FPGA, ARM 3,8 ms |
-| One Piece Episodio 938, H.264 1280x720, 156 s | 0,3% (3.5, senza acceleratore) | **0,1%** (nei primi secondi), nessuna in ritardo, nessuna persa dall'FPGA, ARM 1,7 ms |
-| Inuyasha, H.264 1440x810, 627 s, dal DVD | 0,2%, 10 in ritardo, ARM 16,9 ms (3.5) | **0,0%**, 2 in ritardo (due pause di lettura del disco), nessuna persa dall'FPGA, ARM 5,6 ms |
-| One Piece Episodio 940, H.264 1920x1080, 788 s | 0,3% (3.5) | **0,0%**, nessuna in ritardo, nessuna persa dall'FPGA |
-| HTC.mp4, 1080p 29,97: lavoro dell'FPGA per immagine | 23,5 ms (3.5) | **20,3 ms** (-14%), 0,1% di immagini non mostrate |
-| HTC.mp4, partenza | 6 immagini in ritardo nei primi secondi | **nessuna** |
-| Video 720p decodificato dall'ARM (VisionQuest, prima dell'acceleratore per il 720p) con due salti | 0,5%, 5 in ritardo | **0,2%**, nessuna in ritardo |
+| Tears of Steel, H.264 1728x720 2.40:1, the first 241 s, with the heaviest scenes, from USB | 29.6% of pictures not shown, ARM about 41 ms per picture (at the limit) | **0.0%**, none late, none lost by the FPGA, ARM 3.8 ms |
+| One Piece Episode 938, H.264 1280x720, 156 s | 0.3% (3.5, no accelerator) | **0.1%** (in the first seconds), none late, none lost by the FPGA, ARM 1.7 ms |
+| Inuyasha, H.264 1440x810, 627 s, from the DVD | 0.2%, 10 late, ARM 16.9 ms (3.5) | **0.0%**, 2 late (two disc read pauses), none lost by the FPGA, ARM 5.6 ms |
+| One Piece Episode 940, H.264 1920x1080, 788 s | 0.3% (3.5) | **0.0%**, none late, none lost by the FPGA |
+| HTC.mp4, 1080p 29.97: FPGA work per picture | 23.5 ms (3.5) | **20.3 ms** (-14%), 0.1% of pictures not shown |
+| HTC.mp4, start | 6 late pictures in the first seconds | **none** |
+| 720p video decoded by the ARM (VisionQuest, before the 720p accelerator) with two seeks | 0.5%, 5 late | **0.2%**, none late |
 
-Le immagini che il core disegna con l'acceleratore sono state confrontate prima in simulazione con quelle di FFmpeg e del lettore: identiche punto per punto (16 casi di ridimensionamento; Tears of Steel: 210 immagini nel modello e 6 nel motore Verilog).
+The pictures the core draws with the accelerator were first compared in simulation with FFmpeg's and the player's: identical pixel for pixel (16 resizing cases; Tears of Steel: 210 pictures in the model and 6 in the Verilog engine).
 
-## Novità della versione 3.5
+## What's new in version 3.5
 
-La 3.5 completa l'acceleratore della 3.0: l'immagine 1080p è più pulita, i video 1080p a 30 immagini al secondo sono fluidi e il menu sopra il video non li rallenta più.
+3.5 completes 3.0's accelerator: the 1080p picture is cleaner, 1080p video at 30 pictures per second plays smoothly and the menu over the video no longer slows it down.
 
-- **Filtro anti-blocchi (deblocking) nell'FPGA:** il core del menu ora fa anche il filtro che l'H.264 usa per nascondere i bordi dei blocchi, e calcola da solo quanto filtrare ogni bordo: all'ARM non costa niente. Spariti i punti viola, verdi e gialli che si vedevano nelle scene veloci con la neve. `MC_NODEBLOCK=1` in `mediacenter.ini` lo spegne (solo per i confronti).
-- **1080p a 30 immagini al secondo fluido:** HTC.mp4 (1080p 29,97, 4,5 Mbit/s) passa dal 12,4% di immagini non mostrate della 3.0 allo 0,1%. Il lettore riusa prima le pagine dello schermo, scrive i comandi direttamente nella memoria che legge l'FPGA e tiene 24 immagini decodificate in anticipo; all'inizio e dopo un salto aspetta di averle pronte (al massimo un secondo).
-- **Menu sopra il 1080p senza scatti:** la barra, il menu e le scritte del lettore sopra un video accelerato li mescola il core del menu mentre copia l'immagine. Prima lo faceva l'ARM, circa 5 ms per immagine, e a 30 immagini al secondo con il menu aperto qualche immagine veniva scartata. Ora all'ARM restano 0,3 ms.
-- **Subito dopo l'accensione il video aspetta la fine dell'avvio:** nei primi 30–40 secondi la MiSTer esegue ancora i suoi script di avvio, e un 1080p partito in quel momento scattava. Ora il lettore mostra "La MiSTer sta finendo l'avvio" con i secondi trascorsi e fa partire il video da solo quando l'avvio è finito (al massimo 60 secondi); B torna indietro. Se la MiSTer è accesa da più tempo il video parte subito. `MC_NOBOOTWAIT=1` toglie l'attesa.
-- **Il video ha la precedenza sugli altri programmi** mentre suona; alla fine tutto torna come prima. `MC_NOPRIO=1` la toglie.
-- **MiSTer Remote in pausa durante il video:** nei primi minuti dopo l'accensione cataloga i giochi e usava il 20–30% della CPU. Il lettore lo mette in pausa mentre un video suona e lo fa ripartire alla fine. `MC_NOPAUSE=1` lo lascia stare.
-- **Diagnosi nel log:** il bitrate del video, i picchi del decoder, il tempo per disegnare ogni immagine, gli altri programmi che usano la CPU e i comandi mescolati dal core.
-- **Nuova immagine** con la scritta Ver. 3.5, e il numero della build in basso.
+- **Deblocking filter in the FPGA:** the menu core now also runs the filter H.264 uses to hide the edges of the blocks, and works out by itself how much to filter each edge: it costs the ARM nothing. The purple, green and yellow dots seen in fast scenes with snow are gone. `MC_NODEBLOCK=1` in `mediacenter.ini` turns it off (for comparisons only).
+- **Smooth 1080p at 30 pictures per second:** HTC.mp4 (1080p 29.97, 4.5 Mbit/s) goes from 12.4% of pictures not shown in 3.0 to 0.1%. The player reuses the screen pages sooner, writes the commands straight into the memory the FPGA reads, and keeps 24 pictures decoded ahead; at the start and after a seek it waits until they are ready (one second at most).
+- **Menu over 1080p without stutter:** the player's bar, menu and text over an accelerated video are blended by the menu core while it copies the picture. Before, the ARM did it, about 5 ms per picture, and at 30 pictures per second with the menu open a few pictures were dropped. Now the ARM spends 0.3 ms.
+- **Right after power-on the video waits for start-up to end:** for the first 30–40 seconds the MiSTer is still running its start-up scripts, and a 1080p started then stuttered. Now the player shows "La MiSTer sta finendo l'avvio" with the seconds gone by and starts the video by itself when start-up is over (60 seconds at most); B goes back. If the MiSTer has been on for longer the video starts at once. `MC_NOBOOTWAIT=1` removes the wait.
+- **The video comes before the other programs** while it plays; at the end everything goes back as before. `MC_NOPRIO=1` removes it.
+- **MiSTer Remote paused during the video:** in the first minutes after power-on it catalogues the games and took 20–30% of the CPU. The player pauses it while a video plays and starts it again at the end. `MC_NOPAUSE=1` leaves it alone.
+- **Diagnostics in the log:** the video's bitrate, the decoder's peaks, the time to draw each picture, the other programs using the CPU and the controls blended by the core.
+- **New picture** reading Ver. 3.5, with the build number at the bottom.
 
-**Fin dove arriva il 1080p.** Con l'acceleratore l'ARM deve ancora leggere il flusso H.264, e il suo lavoro cresce con il bitrate del video. Dalle prove, i limiti per un video fluido sono circa **6 Mbit/s a 30 immagini al secondo**, **8,5–9 Mbit/s a 25** e **9–9,5 Mbit/s a 24**: sono stime ricavate dalle misure, non provate una per una. Oltre, il video va ma con molte immagini non mostrate (un 1080p a 30 immagini al secondo e 11 Mbit/s ne perde circa due su tre; l'audio resta pulito). Per andare oltre l'ARM servirebbe leggere il flusso nell'FPGA: è un obiettivo per la versione 4.0.
+**How far 1080p goes.** With the accelerator the ARM still has to parse the H.264 stream, and its work grows with the video's bitrate. From the tests, the limits for a smooth video are about **6 Mbit/s at 30 pictures per second**, **8.5–9 Mbit/s at 25** and **9–9.5 Mbit/s at 24**: estimates worked out from the measurements, not each one tested. Beyond that the video plays but with many pictures not shown (a 1080p at 30 pictures per second and 11 Mbit/s loses about two in three; the sound stays clean). Going beyond the ARM would need the stream to be parsed in the FPGA: a goal for version 4.0.
 
-Provata su un MiSTer vero il 25–28 ottobre 2026, su CRT Sony Trinitron (SCART RGB, 480i) e HDMI insieme:
+Tested on a real MiSTer on 25–28 October 2026, on a Sony Trinitron CRT (SCART RGB, 480i) and HDMI together:
 
-| Prova | Risultato |
+| Test | Result |
 | --- | --- |
-| HTC.mp4, 1080p 29,97, 4,5 Mbit/s, 147 s, con il menu aperto più volte | 0,1% di immagini non mostrate (3.0: 12,4%), nessuna immagine persa dall'FPGA; menu pulito su HDMI e CRT |
-| HTC.mp4 subito dopo l'accensione | Attesa della fine dell'avvio di 18 s, poi 0,3% di immagini non mostrate (senza attesa: 6,8%) |
-| One Piece Episodio 940, 1080p 23,976 | 0,3% di immagini non mostrate, ARM 7,9 ms per immagine in media |
-| Scene con la neve di HTC.mp4 | Spariti i punti colorati che si vedevano senza il filtro anti-blocchi |
-| 1080p 29,97 a 6 Mbit/s | 0,3–1,4% di immagini non mostrate secondo la prova: è il limite a 30 immagini al secondo |
-| 1080p 29,97 a 11 Mbit/s | 64,7% di immagini non mostrate, audio pulito: oltre il limite |
-| 720p H.264, One Piece Episodio 938, 166 s | 0,3% di immagini non mostrate, come nella 3.0 (senza acceleratore) |
-| DVD PAL, Star Wars Episodio III | 576i 50 Hz sul CRT, menu e film come nella 3.0 |
+| HTC.mp4, 1080p 29.97, 4.5 Mbit/s, 147 s, with the menu opened several times | 0.1% of pictures not shown (3.0: 12.4%), no picture lost by the FPGA; menu clean on HDMI and CRT |
+| HTC.mp4 right after power-on | 18 s waiting for start-up to end, then 0.3% of pictures not shown (without the wait: 6.8%) |
+| One Piece Episode 940, 1080p 23.976 | 0.3% of pictures not shown, ARM 7.9 ms per picture on average |
+| Snow scenes of HTC.mp4 | The coloured dots seen without the deblocking filter are gone |
+| 1080p 29.97 at 6 Mbit/s | 0.3–1.4% of pictures not shown depending on the run: the limit at 30 pictures per second |
+| 1080p 29.97 at 11 Mbit/s | 64.7% of pictures not shown, sound clean: beyond the limit |
+| 720p H.264, One Piece Episode 938, 166 s | 0.3% of pictures not shown, as in 3.0 (no accelerator) |
+| PAL DVD, Star Wars Episode III | 576i 50 Hz on the CRT, menu and film as in 3.0 |
 
-I dettagli tecnici sono nella [scheda tecnica dell'acceleratore](docs/SCHEDA_TECNICA_ACCELERATORE_IT.md).
+The technical details are in the [accelerator's technical sheet](docs/TECHNICAL_SHEET_ACCELERATOR_EN.md).
 
-## Novità della versione 3.0
+## What's new in version 3.0
 
-La 3.0 riproduce i video **1080p H.264** fluidi, su HDMI e su CRT: l'FPGA del MiSTer aiuta l'ARM a decodificarli.
+3.0 plays **1080p H.264** video smoothly, over HDMI and on the CRT: the MiSTer's FPGA helps the ARM decode it.
 
-- **Acceleratore H.264 nell'FPGA:** il core del menu contiene un motore che ricostruisce le immagini dei video H.264. L'ARM legge il file e decifra il video (la parte che solo un processore sa fare bene), poi manda all'FPGA i comandi di ogni immagine; l'FPGA ricostruisce l'immagine nella sua memoria e la copia da sola nel framebuffer. Prima l'ARM impiegava circa 44 ms per immagine, più del tempo disponibile (41,7 ms a 24 immagini al secondo); ora gliene bastano in media 5–15.
-- **1080p fluido:** One Piece 1920x1080 a 23,976 immagini al secondo, nei tratti senza salti, ha 240 immagini mostrate su 240 ogni 10 secondi, contro circa il 14% di immagini non mostrate della 2.8. Panoramiche orizzontali e verticali fluide su HDMI e CRT.
-- **Anche nel formato 4:3 con Start:** l'FPGA restringe l'immagine a 1280 punti (Auto e gli altri formati) o a 960 (4:3), e il cambio di formato durante il film non spegne l'acceleratore.
-- **Quando si usa:** solo per i video H.264 a 8 bit, 4:2:0, progressivi, larghi 1920 punti. Tutto il resto (DVD, Video CD, DivX, 720p, H.264 interlacciato o a 10 bit, HEVC) va come nella 2.8, con il decoder dell'ARM. Se l'acceleratore trova un problema torna da solo al decoder normale dallo stesso punto del film, e lo scrive nel log. `MC_NOACC=1` in `mediacenter.ini` lo spegne.
-- **Diagnosi nel log:** ogni 10 secondi una riga `diag acceleratore` dice quante immagini sono state mandate e disegnate, i tempi dell'ARM e dell'FPGA, l'attesa della memoria e le immagini in ritardo o perse.
-- **Chiavetta USB elencata una volta sola:** se il sistema monta la stessa chiavetta su due cartelle (`/media/usb0` e `/media/usb1`), l'elenco delle sorgenti la mostra una volta sola.
-- **Video CD giusto sul CRT:** i Video CD da disco ora li riproduce lo stesso lettore dei Super Video CD (FFmpeg). Sul CRT l'immagine 4:3 occupa tutto lo schermo, senza le bande nere ai lati che comparivano prima, i dischi PAL vanno a 576i 50 Hz e con Start si apre il riquadro Formato. Menu del disco e capitoli funzionano come prima. `MC_VCD_OLD=1` in `mediacenter.ini` rimette il vecchio lettore.
-- **Nuova immagine** con la scritta Ver. 3.0 1080 P, mostrata 3 secondi solo quando si avvia lo script mediacenter a mano (non quando parte un DVD, un Super Video CD o un Video CD).
+- **H.264 accelerator in the FPGA:** the menu core holds an engine that rebuilds the pictures of H.264 video. The ARM reads the file and parses the video (the part only a processor does well), then sends the FPGA the commands for each picture; the FPGA rebuilds the picture in its own memory and copies it into the frame buffer by itself. Before, the ARM needed about 44 ms per picture, more than the time available (41.7 ms at 24 pictures per second); now 5–15 ms on average are enough.
+- **Smooth 1080p:** One Piece 1920x1080 at 23.976 pictures per second, in stretches without seeks, shows 240 of 240 pictures every 10 seconds, against about 14% of pictures not shown in 2.8. Horizontal and vertical pans are smooth on HDMI and CRT.
+- **Also in the 4:3 format chosen with Start:** the FPGA narrows the picture to 1280 pixels (Auto and the other formats) or to 960 (4:3), and changing the format during the film does not turn the accelerator off.
+- **When it is used:** only for 8-bit, 4:2:0, progressive H.264 video 1920 pixels wide. Everything else (DVD, Video CD, DivX, 720p, interlaced or 10-bit H.264, HEVC) plays as in 2.8, with the ARM decoder. If the accelerator meets a problem it goes back to the normal decoder by itself from the same point of the film, and says so in the log. `MC_NOACC=1` in `mediacenter.ini` turns it off.
+- **Diagnostics in the log:** every 10 seconds a `diag acceleratore` line gives the pictures sent and drawn, the ARM and FPGA times, the memory wait and the pictures late or lost.
+- **USB stick listed once:** if the system mounts the same stick on two folders (`/media/usb0` and `/media/usb1`), the source list shows it only once.
+- **Video CD right on the CRT:** Video CDs from the drive are now played by the same player as Super Video CDs (FFmpeg). On the CRT the 4:3 picture fills the screen, without the black bars at the sides that appeared before, PAL discs run at 576i 50 Hz and Start opens the format box. Disc menus and chapters work as before. `MC_VCD_OLD=1` in `mediacenter.ini` brings back the old player.
+- **New picture** reading Ver. 3.0 1080 P, shown for 3 seconds only when the mediacenter script is started by hand (not when a DVD, Super Video CD or Video CD starts it).
 
-Il motore non ha ancora il filtro anti-blocchi (deblocking) dell'H.264: come già nella 2.8 per il 1080p, l'immagine è quella della modalità leggera. Il filtro è il prossimo passo.
+The engine does not have H.264's deblocking filter yet: as already in 2.8 for 1080p, the picture is the light-mode one. The filter is the next step.
 
-Provata su un MiSTer vero il 24 ottobre 2026, su CRT Sony Trinitron (SCART RGB, 480i 59,94 Hz) e HDMI insieme, con One Piece Episodio 940 1080p H.264:
+Tested on a real MiSTer on 24 October 2026, on a Sony Trinitron CRT (SCART RGB, 480i 59.94 Hz) and HDMI together, with One Piece Episode 940 1080p H.264:
 
-| Prova | Risultato |
+| Test | Result |
 | --- | --- |
-| Riproduzione continua, 238 s | 5724 immagini disegnate dall'FPGA, nessuna persa né in ritardo; ARM in media 5–13 ms per immagine |
-| Prova lunga con salti avanti e indietro, 449 s | 10365 immagini mostrate; nei tratti senza salti 240 su 240 ogni 10 secondi; le poche non mostrate sono tutte subito dopo i salti |
-| Cambio di formato con Start (Auto, 16:9, 4:3 e ritorno) | Fluido in tutti i formati, l'acceleratore resta acceso; su 265 s con salti e cambi il 2,6% di immagini non mostrate (attorno ai salti) |
-| Scene pesanti (panoramiche, esplosioni) | FPGA al lavoro circa 30 ms per immagine su 41,7, nessuna immagine in ritardo |
-| DVD e DivX dopo l'aggiornamento | Come nella 2.8 (l'acceleratore non si accende) |
-| Chiavetta USB montata due volte | Elencata una volta sola |
-| Video CD PAL da disco sul CRT | Immagine 4:3 a tutto schermo senza bande laterali, riquadro Formato con Start funzionante |
+| Continuous playback, 238 s | 5724 pictures drawn by the FPGA, none lost or late; ARM 5–13 ms per picture on average |
+| Long test with seeks forward and back, 449 s | 10365 pictures shown; in stretches without seeks 240 of 240 every 10 seconds; the few not shown are all right after the seeks |
+| Format change with Start (Auto, 16:9, 4:3 and back) | Smooth in every format, the accelerator stays on; over 265 s with seeks and changes 2.6% of pictures not shown (around the seeks) |
+| Heavy scenes (pans, explosions) | FPGA working about 30 ms per picture of 41.7, no picture late |
+| DVD and DivX after the update | As in 2.8 (the accelerator does not start) |
+| USB stick mounted twice | Listed once |
+| PAL Video CD from the drive on the CRT | Full-screen 4:3 picture without side bars, format box with Start working |
 
-Alla prima riproduzione dopo l'accensione i primi secondi possono scattare un poco (il file viene letto per la prima volta dalla SD); dalla seconda volta no.
+On the first playback after power-on the first seconds may stutter a little (the file is read from the SD card for the first time); from the second time on they do not.
 
-## Novità della versione 2.8
+## What's new in version 2.8
 
-La 2.8 dà a ogni film il suo formato giusto sul CRT e permette di cambiarlo durante la visione.
+2.8 gives every film its right shape on the CRT and lets you change it while watching.
 
-- **Formato giusto per ogni film sul CRT:** il core del menu mette le bande nere alla proporzione vera dell'immagine (4:3, 16:9, 1,85:1, 2,35:1 e le altre), non più solo al 16:9. Le immagini più strette del 4:3 hanno le bande ai lati.
-- **Formato e Pan & scan in Regola CRT:** due voci nuove. **Formato**: Auto (quello che dichiara il disco o il file), Pieno (stirato senza bande), 4:3, 16:9, Anamorfico 2,35:1, Cinema 1,85:1; vale anche per l'HDMI. **Pan & scan** (solo CRT): l'immagine riempie l'altezza e i lati vengono tagliati. Si salvano in `mediacenter.ini` (`MC_CRT_ASPECT`, `MC_CRT_PANSCAN`).
-- **Riquadro Formato durante il film:** premi **Start** mentre il film va e compare il riquadro Formato. Con ◄ ► (o ▲ ▼) cambi formato e l'immagine cambia subito, su CRT e HDMI; **A**, **Start** o **B** lo chiudono, e si chiude da solo dopo 6 secondi. La scelta resta salvata. Le voci sono Auto, 4:3, 16:9, Cinema 1,85:1, Anamorfico 2,35:1, Pieno e Pan & scan.
-- **Elenchi a 720 punti:** gli elenchi e Regola CRT ora usano un'immagine di 720x576 (PAL) o 720x480 (NTSC), la risoluzione giusta per il CRT. Le scritte restano al centro, nei 640 punti di prima, quindi le regolazioni del CRT non cambiano.
-- **Corretto: banda colorata in alto sul CRT.** Se il Main rispondeva in ritardo, per esempio subito dopo un cambio di Modo 15 kHz, il lettore passava al disegno di riserva per tutta la sessione e sopra al film poteva restare una banda azzurra o gialla. Ora riprova al video successivo, aspetta di più dopo un cambio di modo e fuori dal film dipinge sempre il nero.
-- **1080p:** mentre il lettore riproduce, il Main resta fermo e lascia i due core dell'ARM al decoder; per i video 1920x1080 il core del menu copia da solo l'immagine nel framebuffer (zero-copy, `MC_NOZC=1` lo spegne). Nella 2.8 il 1080p era ancora sconsigliato (circa il 14% di immagini non mostrate): la 3.0 lo rende fluido con l'acceleratore H.264 nell'FPGA.
+- **The right shape for every film on the CRT:** the menu core puts the black bars at the picture's real aspect (4:3, 16:9, 1.85:1, 2.35:1 and others), no longer only at 16:9. Pictures narrower than 4:3 get bars at the sides.
+- **Formato and Pan & scan in CRT Adjust:** two new entries. **Formato** (format): Auto (what the disc or file declares), Pieno (stretched, no bars), 4:3, 16:9, Anamorfico 2.35:1, Cinema 1.85:1; it applies to HDMI too. **Pan & scan** (CRT only): the picture fills the height and the sides are cut. Both are saved in `mediacenter.ini` (`MC_CRT_ASPECT`, `MC_CRT_PANSCAN`).
+- **Format box during the film:** press **Start** while the film plays and the Formato box appears. ◄ ► (or ▲ ▼) change the format and the picture changes at once, on CRT and HDMI; **A**, **Start** or **B** close it, and it closes by itself after 6 seconds. The choice stays saved. The entries are Auto, 4:3, 16:9, Cinema 1.85:1, Anamorfico 2.35:1, Pieno and Pan & scan.
+- **Lists 720 pixels wide:** the lists and CRT Adjust now use a 720x576 (PAL) or 720x480 (NTSC) picture, the right resolution for the CRT. The text stays centred, in the same 640 pixels as before, so the CRT adjustments do not change.
+- **Fixed: coloured band at the top of the CRT.** When the Main answered late, for example right after a change of 15 kHz mode, the player switched to its fallback drawing for the whole session and a cyan or yellow band could stay above the film. Now it tries again at the next video, waits longer after a mode change and always paints black outside the film.
+- **1080p:** while the player plays, the Main rests and leaves both ARM cores to the decoder; for 1920x1080 videos the menu core copies the picture into the frame buffer by itself (zero-copy, `MC_NOZC=1` turns it off). In 2.8 1080p was still not recommended (about 14% of the pictures not shown): 3.0 makes it smooth with the H.264 accelerator in the FPGA.
 
-Provata su un MiSTer vero il 23 e 24 ottobre 2026, su CRT Sony Trinitron (SCART RGB) e HDMI insieme: DVD di prova della geometria con i cerchi rotondi in 4:3 e in 16:9; bande nere corrette anche dopo i cambi di Modo 15 kHz; riquadro Formato durante il film ed elenchi a 720x480; One Piece 1080p con circa il 14% di immagini non mostrate.
+Tested on a real MiSTer on 23 and 24 October 2026, on a Sony Trinitron CRT (SCART RGB) and HDMI together: geometry test DVD with round circles in 4:3 and 16:9; correct black bars even after 15 kHz mode changes; format box during the film and lists at 720x480; One Piece 1080p with about 14% of the pictures not shown.
 
-## Novità della versione 2.7
+## What's new in version 2.7
 
-La 2.7 porta l'uscita per il CRT allo standard di un vero lettore DVD.
+2.7 brings the CRT output to the standard of a real DVD player.
 
-- **CRT a 720 punti, come un lettore DVD:** l'uscita a 15 kHz ora lavora a 13,5 MHz con 720 punti per riga, lo standard dei DVD (ITU-R BT.601). Un DVD arriva al CRT punto per punto, senza essere ristretto; le altre larghezze vengono adattate con un filtro orizzontale che fonde i punti vicini. Gli elenchi restano larghi 640 punti, al centro, con le scritte intere.
-- **Comandi del lettore dentro il bordo rosso:** la riga dei comandi, la barra di stato e le domande a schermo restano dentro l'area segnata dal bordo rosso di Regola CRT; se la riga dei comandi non ci sta va su due righe. Il video resta a 720 punti pieni.
-- **Modo 15 kHz Auto dagli fps del video:** in Auto il lettore sceglie lo standard dalla velocità del video: 25 o 50 immagini al secondo escono a 576i 50 Hz (PAL), 23,976, 29,97 o 59,94 a 480i 60 Hz (NTSC). I video escono sempre interlacciati, con tutte le righe. I modi fissi scelti in Regola CRT valgono come prima.
-- **DVD in YUV:** anche i colori dei DVD ora li converte l'FPGA, come per i file. Sottotitoli e pulsanti dei menu vengono disegnati direttamente in YUV. L'ARM lavora meno: circa 4–6 ms per immagine. Con `MC_NOYUV=1` si torna al disegno in RGB.
-- **Video 720p a piena risoluzione:** i video H.264 a 1280x720 ora usano tutte le 720 righe (prima 360, ingrandite dallo scaler). Le scritte sono più nitide su HDMI e su CRT, e il video resta fluido. Solo i video oltre le 720 righe (1080p) usano ancora metà delle righe.
-- **DVD dopo un video 720p:** un DVD riprodotto dopo un video 720p, senza riavviare lo script, partiva a metà risoluzione (720x288). Ora parte sempre a 720x576 (PAL) o 720x480 (NTSC).
-- **Immagine di MMC all'avvio:** quando apri lo script **mediacenter** compare per 3 secondi l'immagine di MMC (un tasto la salta; `MC_SPLASH=0` in `mediacenter.ini` la spegne). Con un disco inserito il lettore parte subito.
-- **`MC_FIELDS=1` consigliato con il CRT:** vedi [Impostazioni del lettore](#4-impostazioni-del-lettore-facoltative).
+- **720-pixel CRT output, like a DVD player:** the 15 kHz output now runs at 13.5 MHz with 720 pixels per line, the DVD standard (ITU-R BT.601). A DVD reaches the CRT pixel for pixel, without being narrowed; other widths are fitted with a horizontal filter that blends neighbouring pixels. The lists stay 640 pixels wide, centred, with whole text.
+- **Player controls inside the red border:** the controls line, the status bar and on-screen questions stay inside the area marked by the red border of CRT Adjust; if the controls line does not fit it goes on two lines. The video stays a full 720 pixels.
+- **Auto 15 kHz mode from the video's frame rate:** in Auto the player picks the standard from the video's speed: 25 or 50 pictures per second go out at 576i 50 Hz (PAL), 23.976, 29.97 or 59.94 at 480i 60 Hz (NTSC). Videos always go out interlaced, with all their lines. Fixed modes chosen in CRT Adjust work as before.
+- **DVDs in YUV:** the FPGA now converts the colours of DVDs too, as for files. Subtitles and menu buttons are drawn directly in YUV. The ARM works less: about 4–6 ms per picture. `MC_NOYUV=1` goes back to RGB drawing.
+- **720p videos at full resolution:** 1280x720 H.264 videos now use all 720 lines (before, 360 enlarged by the scaler). Text is sharper on HDMI and on the CRT, and the video stays smooth. Only videos above 720 lines (1080p) still use half of the lines.
+- **DVD after a 720p video:** a DVD played after a 720p video, without restarting the script, started at half resolution (720x288). Now it always starts at 720x576 (PAL) or 720x480 (NTSC).
+- **MMC picture at start:** when you open the **mediacenter** script the MMC picture shows for 3 seconds (a key skips it; `MC_SPLASH=0` in `mediacenter.ini` turns it off). With a disc inserted the player starts straight away.
+- **`MC_FIELDS=1` recommended with a CRT:** see [Player settings](#4-player-settings-optional).
 
-Provata su un MiSTer vero il 19 e 20 ottobre 2026, su CRT Sony Trinitron (SCART RGB) e HDMI insieme: Star Wars Episodio III e Shrek 2 PAL con menu e comandi dentro il bordo rosso; Star Wars in YUV con 4454 immagini e nessuna saltata; MP4 H.264 720p a 23,976 fps a 1280x720 pieni, 9528 immagini e una sola non mostrata (0,1%), con scritte perfette sul CRT a 480i; DVD dopo il 720p di nuovo a 720x576.
+Tested on a real MiSTer on 19 and 20 October 2026, on a Sony Trinitron CRT (SCART RGB) and HDMI together: Star Wars Episode III and Shrek 2 PAL with menus and controls inside the red border; Star Wars in YUV with 4454 pictures and none dropped; 720p H.264 MP4 at 23.976 fps at a full 1280x720, 9528 pictures and only one not shown (0.1%), with perfect text on the CRT at 480i; a DVD after the 720p back at 720x576.
 
-## Novità della versione 2.6
+## What's new in version 2.6
 
-- **Video più larghi dello schermo molto più fluidi:** un MKV H.264 a 1440x810 perdeva il 63,8% delle immagini, ora l'1,4%. Il lettore restringe l'immagine mentre la copia, senza convertire i colori: la conversione la fa l'FPGA, come per i video a 720p.
-- **Ritorno da un gioco PSX (o di un'altra console) con il Main di Physical Disc:** se il menu è rimasto al Main di Physical Disc, lo script **mediacenter** lo riconosce e rimette al suo posto il Main di MMC. Come funziona in [Dopo un gioco con il Main di Physical Disc](#dopo-un-gioco-con-il-main-di-physical-disc).
-- **Pubblicità e trailer dei DVD senza immagine:** su alcuni DVD (per esempio Shrek 2) dopo la scelta della lingua si sentivano l'audio e i sottotitoli dei trailer, ma l'immagine restava ferma sul menu. Dopo un pezzo del disco con solo audio, il lettore scartava tutte le immagini come "troppo avanti". Ora le mostra a tempo con l'audio. La stessa correzione fa ripartire bene l'animazione dei menu dal secondo giro in poi.
-- **Diagnosi delle immagini:** per 30 secondi dopo ogni salto o cambio di parte del disco, il log scrive ogni secondo quante immagini arrivano, quante vengono mostrate e quante scartate, con il motivo.
-- Nel pacchetto c'è anche `MMC_MiSTer_ini.txt`, con le righe da copiare in `MiSTer.ini`.
+- **Videos wider than the screen much smoother:** a 1440x810 H.264 MKV lost 63.8% of its pictures, now 1.4%. The player narrows the picture while copying it, without converting the colours: the FPGA does the conversion, as for 720p videos.
+- **Back from a PSX game (or another console) with the Physical Disc Main:** if the menu was left to the Physical Disc Main, the **mediacenter** script notices and puts the MMC Main back in its place. How it works in [After a game with the Physical Disc Main](#after-a-game-with-the-physical-disc-main).
+- **DVD adverts and trailers without picture:** on some DVDs (for example Shrek 2), after choosing the language you heard the trailers' sound and saw their subtitles, but the picture stayed on the menu. After a part of the disc with sound only, the player dropped every picture as "too far ahead". Now it shows them in time with the sound. The same fix makes menu animations restart properly from the second loop on.
+- **Picture diagnosis:** for 30 seconds after every jump or change of part of the disc, the log writes every second how many pictures arrive, how many are shown and how many are dropped, and why.
+- The package also holds `MMC_MiSTer_ini.txt`, with the lines to copy into `MiSTer.ini`.
 
-Provata su un MiSTer vero il 18 ottobre 2026: MKV 1440x810 fluido (3763 immagini, 44 non mostrate); Shrek 2 PAL su CRT con le pubblicità visibili (1775 immagini, 2 saltate); Star Wars Episodio III con menu, capitoli e cambi audio come nella 2.5; gioco PSX e poi script mediacenter con il core MMC di nuovo sul CRT.
+Tested on a real MiSTer on 18 October 2026: 1440x810 MKV smooth (3763 pictures, 44 not shown); Shrek 2 PAL on a CRT with the adverts visible (1775 pictures, 2 dropped); Star Wars Episode III with menus, chapters and audio changes as in 2.5; a PSX game and then the mediacenter script with the MMC core back on the CRT.
 
-## Novità della versione 2.5
+## What's new in version 2.5
 
-La 2.5 è dedicata soprattutto ai televisori CRT e ai DVD.
+Version 2.5 is mostly about CRT TVs and DVDs.
 
-- **Regola CRT:** una nuova schermata, l'ultima voce dello script **mediacenter**, adatta l'immagine al tuo CRT senza aprire il televisore. Regola **Larghezza**, **Posizione orizzontale**, **Altezza**, **Posizione verticale**, **Modo 15 kHz** e **Filtro tremolio**, e mostra la risoluzione **Misurata** sull'uscita. Dettagli in [Regola CRT](#regola-crt-geometria). Questa funzione è stata possibile grazie al lavoro di Umberto Parisi dei [Beceri Videoludici](https://youtube.com/@rmonic79_ibecerivideoludici) (vedi [Ringraziamenti](#ringraziamenti)).
-- **DVD interlacciati veri sul CRT:** il core del menu cambia immagine solo all'inizio di un semiquadro. I DVD PAL a 576i 50 Hz e gli NTSC a 480i 60 Hz scorrono fluidi, senza righe che saltano e senza immagini spezzate.
-- **Elenchi disegnati per il CRT:** l'elenco dei file e Regola CRT sono disegnati a 640 punti con le righe del modo del CRT, con titoli e voci in grassetto. Le scritte restano intere e leggibili anche a 15 kHz.
-- **Filtro tremolio** nel core FPGA: le scritte bianche sottili non sfarfallano più sull'uscita interlacciata.
-- **Comandi e sottotitoli leggibili sul CRT:** caratteri più grandi, comandi su due righe con una riga per audio e sottotitoli, e i sottotitoli si spostano sopra i comandi quando sono visibili.
-- **Righe di diagnosi nel log** (`mediacenter: diag ...`): per ogni scatto dicono quante immagini sono saltate e perché (lettura del disco, decodifica, disegno, audio). Servono a capire i problemi dalle vostre prove. `MC_DIAG=0` in `mediacenter.ini` le spegne.
+- **CRT Adjust:** a new screen, the last entry of the **mediacenter** script, fits the picture to your CRT without opening the TV. It sets **Width**, **Horizontal position**, **Height**, **Vertical position**, **15 kHz mode** and **Flicker filter**, and shows the resolution **measured** on the output. Details in [CRT Adjust](#crt-adjust-geometry). This feature was made possible by the work of Umberto Parisi of [Beceri Videoludici](https://youtube.com/@rmonic79_ibecerivideoludici) (see [Thanks](#thanks)).
+- **True interlaced DVDs on the CRT:** the menu core changes picture only at the start of a field. PAL DVDs at 576i 50 Hz and NTSC ones at 480i 60 Hz play smoothly, with no jumping lines and no torn pictures.
+- **Lists drawn for the CRT:** the file list and CRT Adjust are drawn 640 pixels wide with the lines of the CRT mode, with bold titles and entries. Text stays whole and readable at 15 kHz too.
+- **Flicker filter** in the FPGA core: thin white text no longer flickers on the interlaced output.
+- **Controls and subtitles readable on the CRT:** larger characters, controls on two rows with a line for audio and subtitles, and subtitles move above the controls while these are shown.
+- **Diagnosis lines in the log** (`mediacenter: diag ...`): for every stutter they say how many pictures were dropped and why (disc read, decoding, drawing, sound). They help understand problems from your tests. `MC_DIAG=0` in `mediacenter.ini` turns them off.
 
-Correzioni:
+Fixes:
 
-- **CRT dopo un gioco:** tornando al menu dopo un core, il MiSTer caricava il menu di serie e il CRT mostrava solo fruscio o l'avviso "modify MiSTer.ini" fino allo spegnimento. Ora il Main di MMC ricarica sempre il suo core del menu.
-- **DVD sul CRT con righe che saltavano e immagini spezzate** ogni 10-15 secondi: corretto nel core, che usa l'indirizzo della nuova pagina solo quando è stabile, e nel lettore.
-- **Cambio della traccia audio** dal 5.1 al commento a 2 canali: l'immagine si fermava per circa 5 secondi. Ora il video non aspetta mai e il nuovo audio parte dal punto del film.
-- **DVD avviato dallo script mediacenter** più lento (18% di immagini saltate): ora il lettore usa tutti e due i core dell'ARM, comunque venga avviato.
-- **Piccoli scatti durante il film** (100-200 ms): il lettore chiedeva lo stato del DVD a libdvdnav mentre questa leggeva il disco, e restava fermo ad aspettare. Ora lo stato lo copia chi legge il disco.
-- **Menu dei DVD:** la scelta dei capitoli non scatta più, perché i pulsanti evidenziati vengono preparati una volta sola invece che a ogni immagine. Le scritte del menu appaiono subito e complete, invece che al secondo giro della musica: il lettore fa uscire dal decodificatore l'ultima immagine del menu appena il disco segnala la fine della sequenza video, come fanno i lettori da tavolo.
-- **Tasti del joypad scritti sopra il menu del DVD:** la console di Linux ora resta nascosta mentre il lettore è aperto.
-- **Disco che ripartiva da solo** dopo stop e uscita: il Main ignora il disco nel lettore finché non viene tolto.
+- **CRT after a game:** back in the menu after a core, the MiSTer loaded the stock menu and the CRT showed only noise or the "modify MiSTer.ini" warning until power off. The MMC Main now always reloads its own menu core.
+- **DVDs on the CRT with jumping lines and torn pictures** every 10-15 seconds: fixed in the core, which takes the new page address only once it is stable, and in the player.
+- **Audio track change** from 5.1 to the 2-channel commentary: the picture stopped for about 5 seconds. The video now never waits and the new sound starts at the film's position.
+- **DVD started from the mediacenter script** slower (18% of pictures dropped): the player now uses both ARM cores however it is started.
+- **Small stutters during the film** (100-200 ms): the player asked libdvdnav for the DVD state while it was reading the disc, and had to wait. The state is now copied by the disc reader.
+- **DVD menus:** chapter selection no longer stutters, because highlighted buttons are prepared once instead of for every picture. Menu text appears at once and complete, instead of on the second loop of the music: the player pushes the menu's last picture out of the decoder as soon as the disc signals the end of the video sequence, like set-top players.
+- **Joypad keys written over the DVD menu:** the Linux console now stays hidden while the player is open.
+- **Disc starting again by itself** after stop and exit: the Main ignores the disc in the drive until it is removed.
 
-Provata su un MiSTer vero il 17 e 18 ottobre 2026, su CRT Sony Trinitron via SCART RGB (anche su un secondo CRT): DVD PAL protetto con menu, scelta dei capitoli e tre tracce audio con il commento; 3709 immagini di film con solo 3 saltate; DivX e MP4.
+Tested on a real MiSTer on 17 and 18 October 2026, on Sony Trinitron CRTs over SCART RGB (also on a second CRT): protected PAL DVD with menus, chapter selection and three audio tracks with the commentary; 3709 film pictures with only 3 dropped; DivX and MP4.
 
-## Novità della versione 2.1
+## What's new in version 2.1
 
-- **Uscita a 15 kHz per i CRT funzionante:** il video del lettore ora arriva al televisore CRT dalla VGA analogica (provato con cavo SCART RGB su un Trinitron). Con la 2.0 sul CRT si vedeva solo lo sfondo del menu, perché il Main non avvisava il core del menu che c'era un'immagine da mostrare.
-- **Main aggiornato** al Main ufficiale del MiSTer del 16 ottobre 2026: correzioni per l'HDMI (riconoscimento del televisore, `vsync_adjust=2`) e tutte le novità per gli altri core.
-- Con `vga_scaler=0` non compare più l'avviso "If you see this, then you need to modify MiSTer.ini" sopra il lettore.
+- **Working 15 kHz output for CRTs:** the player's video now reaches the CRT TV from the analog VGA output (tested with a SCART RGB cable on a Trinitron). With 2.0 the CRT only showed the menu background, because the Main never told the menu core there was a picture to show.
+- **Main updated** to the official MiSTer Main of 16 October 2026: HDMI fixes (TV detection, `vsync_adjust=2`) and everything new for the other cores.
+- With `vga_scaler=0` the "If you see this, then you need to modify MiSTer.ini" warning no longer appears over the player.
 
-Correzioni:
+Fixes:
 
-- **CRT senza immagine:** con la 2.0, sull'uscita VGA senza scaler si vedeva solo il fruscio del menu. Il Main scriveva in modo sbagliato il bit che dice al core "c'è un'immagine di Linux da mostrare" (errore del Main ufficiale, corretto il 1° ottobre 2026). Ora il core lo riceve e porta il video al CRT.
-- **DivX tagliati a destra su HDMI:** un video 576x432 veniva raddoppiato a 1152 punti, ma con un televisore a 720p il riquadro 4:3 è largo 960 punti e lo scaler, in questa modalità, non sa rimpicciolire: si vedevano solo i primi 960 punti. Ora il lettore prepara l'immagine già della misura del riquadro.
-- **Avviso sopra il lettore:** il Main ufficiale mostra sulla VGA un avviso quando c'è il framebuffer di Linux e lo scaler è spento, perché il menu di serie non sa mostrarlo. Il core di MMC invece lo mostra, quindi l'avviso con MMC non compare più.
+- **CRT with no picture:** with 2.0, on the VGA output without the scaler you only saw the menu's noise. The Main wrote the bit that tells the core "there is a Linux picture to show" the wrong way (a bug in the official Main, fixed on 1 October 2026). Now the core receives it and brings the video to the CRT.
+- **DivX cut on the right over HDMI:** a 576x432 video was doubled to 1152 pixels, but on a 720p TV the 4:3 window is 960 pixels wide and the scaler, in this mode, cannot shrink: only the first 960 pixels were shown. Now the player prepares the picture already at the window's size.
+- **Warning over the player:** the official Main shows a warning on the VGA when the Linux frame buffer is on and the scaler is off, because the stock menu cannot show it. MMC's core does show it, so with MMC the warning no longer appears.
 
-Provata su un MiSTer vero (16 ottobre 2026): DVD e DivX su HDMI a 720p e su CRT a 15 kHz interlacciato, sia con il Main ufficiale precedente sia con l'ultimo Main ufficiale installato come `/media/fat/MiSTer`, quello usato dagli altri core.
+Tested on a real MiSTer (16 October 2026): DVD and DivX over HDMI at 720p and on a CRT at 15 kHz interlaced, both with the previous official Main and with the latest official Main installed as `/media/fat/MiSTer`, the one used by the other cores.
 
-## Come funziona (parte tecnica)
+## How it works (technical part)
 
-Il MiSTer ha due parti: un processore **ARM** Cortex-A9 a due core a 800 MHz, con Linux, e un'**FPGA** che genera le uscite video. MMC divide il lavoro così: l'ARM legge e decodifica, l'FPGA mostra. Solo per i video H.264 1080p, dalla 3.0, l'FPGA fa anche la parte più pesante della decodifica.
+The MiSTer has two halves: a dual-core 800 MHz Cortex-A9 **ARM** processor running Linux, and an **FPGA** that generates the video outputs. MMC splits the work like this: the ARM reads and decodes, the FPGA shows. Only for 1080p H.264 video, from 3.0, the FPGA also does the heaviest part of decoding.
 
-### Lato ARM
+### ARM side
 
-**Il Main (`MiSTer_MediaCenter`)** è il Main del MiSTer con in più il riconoscimento dei dischi:
+**The Main (`MiSTer_MediaCenter`)** is the MiSTer Main with disc detection added:
 
-- quando inserisci un disco lo esamina una volta: DVD-Video, Video CD, Super Video CD e DVD dati con file video li apre con il lettore, i giochi li avvia con il core della console;
-- riceve dal lettore i comandi `fb_cmd3` (formato e dimensioni del framebuffer, pagina da mostrare, Regola CRT, modo a 15 kHz) e li passa all'FPGA;
-- misura il segnale che esce davvero dal core e lo scrive in `/tmp/mediacenter_crt`;
-- se trova caricato il menu di serie, per esempio tornando da un gioco, ricarica il core di MMC.
+- when you insert a disc it examines it once: DVD-Video, Video CD, Super Video CD and data DVDs with video files are opened with the player, games are started with the console's core;
+- it receives the player's `fb_cmd3` commands (frame buffer format and size, page to show, CRT Adjust, 15 kHz mode) and passes them to the FPGA;
+- it measures the signal actually coming out of the core and writes it to `/tmp/mediacenter_crt`;
+- if it finds the stock menu loaded, for example when coming back from a game, it reloads the MMC core.
 
-**Il lettore (`mediacenter`)** è un programma unico per dischi e file, che usa tutti e due i core dell'ARM:
+**The player (`mediacenter`)** is a single program for discs and files, using both ARM cores:
 
-- un thread legge il disco: i DVD con libdvdnav e libdvdcss (menu, pulsanti, capitoli, fermi immagine), i Video CD e Super Video CD direttamente dai settori;
-- FFmpeg decodifica il video (MPEG-1, MPEG-2, MPEG-4, H.264…) in un thread a parte, e l'audio (AC3, DTS, MPEG, AAC…);
-- l'audio va all'uscita audio del MiSTer, e il video si regola sull'orologio dell'audio per restare sincronizzato;
-- nei DVD interlacciati il lettore fonde i due semiquadri di ogni immagine (con `MC_FIELDS=1` li tiene separati: il CRT li riceve intatti e sull'HDMI li fonde lo scaler del Main);
-- sottotitoli, pulsanti dei menu DVD e comandi a schermo vengono disegnati sopra l'immagine;
-- ogni immagine, DVD compresi, viene copiata nel framebuffer, una zona della memoria DDR condivisa con l'FPGA, in formato YUV 4:2:2, senza convertire i colori.
+- one thread reads the disc: DVDs through libdvdnav and libdvdcss (menus, buttons, chapters, still pictures), Video CDs and Super Video CDs straight from the sectors;
+- FFmpeg decodes the video (MPEG-1, MPEG-2, MPEG-4, H.264…) in a thread of its own, and the sound (AC3, DTS, MPEG, AAC…);
+- the sound goes to the MiSTer's audio output, and the video follows the audio clock to stay in sync;
+- with interlaced DVDs the player blends the two fields of each picture (`MC_FIELDS=1` keeps them apart: the CRT gets them whole and on HDMI the Main's scaler blends them);
+- subtitles, DVD menu buttons and on-screen controls are drawn over the picture;
+- every picture is copied to the frame buffer, an area of DDR memory shared with the FPGA, in YUV 4:2:2 format, without converting the colours.
 
-Il framebuffer ha tre pagine: l'ARM scrive la prossima immagine in una pagina mentre l'FPGA ne mostra un'altra, poi dice al Main quale mostrare (`fb_cmd3 page`). Con un video H.264 a 720p l'ARM impiega circa 30 ms per decodificare un'immagine e 5,5 ms per copiarla, su 41,7 ms disponibili a 24 immagini al secondo.
+The frame buffer has three pages: the ARM writes the next picture into one page while the FPGA shows another, then tells the Main which one to show (`fb_cmd3 page`). With a 720p H.264 video the ARM takes about 30 ms to decode a picture and 5.5 ms to copy it, out of the 41.7 ms available at 24 pictures per second.
 
-### Lato FPGA (core `menu_mediacenter.rbf`)
+### FPGA side (`menu_mediacenter.rbf` core)
 
-È il core del menu del MiSTer con due aggiunte, che leggono lo stesso framebuffer dalla memoria DDR:
+It is the MiSTer menu core with two additions, which read the same frame buffer from DDR memory:
 
-- **HDMI:** lo scaler del MiSTer porta l'immagine in YUV fino all'uscita, la converte in RGB alla fine e la ingrandisce alla risoluzione del televisore (`video_mode`) con le proporzioni giuste. La conversione dei colori nell'FPGA toglie all'ARM circa 16 ms per immagine.
-- **CRT a 15 kHz (modulo `mc_out`):** genera da solo il segnale per il CRT, indipendente dall'HDMI, a 13,5 MHz con 720 punti per riga come un lettore DVD: 576i o 480i per i video, secondo il DVD PAL o NTSC o gli fps del file, oppure 288p o 240p se forzati in Regola CRT. Converte i colori, porta l'immagine a 720 punti (i DVD punto per punto, le altre larghezze con un filtro che fonde i punti vicini), aggiunge le bande nere ai film 16:9 e applica Regola CRT ridisegnando l'immagine nel nuovo riquadro senza toccare il sincronismo, così il CRT non perde mai l'aggancio. Cambia pagina solo all'inizio di un semiquadro e solo quando l'indirizzo è stabile, così l'immagine non si spezza. Il filtro tremolio fa la media di ogni riga con quella sotto.
+- **HDMI:** the MiSTer scaler carries the picture in YUV up to the output, converts it to RGB at the end and enlarges it to the TV's resolution (`video_mode`) with the right shape. Converting the colours in the FPGA saves the ARM about 16 ms per picture.
+- **15 kHz CRT (`mc_out` module):** generates the CRT signal by itself, independent of HDMI, at 13.5 MHz with 720 pixels per line like a DVD player: 576i or 480i for video, following a PAL or NTSC DVD or the file's frame rate, or 288p or 240p when forced in CRT Adjust. It converts the colours, brings the picture to 720 pixels (DVDs pixel for pixel, other widths with a filter that blends neighbouring pixels), adds black bars to 16:9 films and applies CRT Adjust by redrawing the picture in the new rectangle without touching the sync, so the CRT never loses lock. It changes page only at the start of a field and only once the address is stable, so the picture never tears. The flicker filter averages each line with the one below.
 
-- **Acceleratore H.264 (moduli `mc_acc`, `acc_engine`, `mc_zc`, dalla 3.0):** per i video H.264 in alta definizione (dalla 3.6 da 1024x400 a 2048x1088: 720p, 810p, 1080p) FFmpeg sull'ARM legge il video (CABAC, vettori di movimento, coefficienti) ma non ricostruisce le immagini: scrive per ogni immagine i comandi del motore (circa 1 MB) in un anello di memoria. Il motore nell'FPGA, a 108 MHz, li legge dalla memoria DDR e ricostruisce le immagini (trasformata inversa, predizione intra, compensazione del movimento con i pesi delle immagini B) in 64 posti da 4 MB della memoria; poi il blocco zero-copy porta l'immagine alla misura dello schermo (restringe il 1080p a 1280 o 960 punti, ricampiona le altre misure) e la scrive nel framebuffer in YUV. L'ARM non tocca più i pixel. Con il core 3.0 il core del menu usa il 55% della logica, il 17% della memoria interna e l'85% dei moltiplicatori dell'FPGA. Il funzionamento completo, per chi vuole modificarlo o migliorarlo, è nella [scheda tecnica dell'acceleratore](docs/SCHEDA_TECNICA_ACCELERATORE_IT.md) ([English](docs/TECHNICAL_SHEET_ACCELERATOR_EN.md)).
-- **Lettore CABAC nell'FPGA (moduli `acc_parse`, `cab_dec`, dalla 4.0):** per i video CABAC l'ARM non legge più il video: scrive nell'anello solo i byte compressi di ogni slice (comando A6, 10-20 KB per immagine). `acc_parse` li legge a 85,7 MHz e genera gli stessi comandi che prima scriveva l'ARM; il motore ora gira a 100 MHz, il resto del core a 108 MHz. Il lettore usa il CABAC nell'FPGA solo se il core lo dichiara (bit 22 della parola 20); i video CAVLC, una slice rovinata (fino alla prossima IDR) o `MC_NOCABAC=1` fanno tornare il lavoro all'ARM come nella 3.6. Il core 4.0 usa il 94% della logica, il 43% della memoria interna e il 74% dei moltiplicatori.
+The two outputs work together: the same picture goes to HDMI and VGA at the same time. There is a single sound stream, which reaches HDMI, the analog output and the optical output together.
 
-Le due uscite funzionano insieme: la stessa immagine va all'HDMI e alla VGA nello stesso momento. L'audio è uno solo e arriva insieme all'HDMI, all'uscita analogica e a quella ottica.
+- **H.264 accelerator (modules `mc_acc`, `acc_engine`, `mc_zc`, from 3.0):** for high-definition H.264 video (from 3.6, 1024x400 to 2048x1088: 720p, 810p, 1080p) FFmpeg on the ARM reads the video (CABAC, motion vectors, coefficients) but does not rebuild the pictures: for each picture it writes the engine's commands (about 1 MB) into a ring in memory. The engine in the FPGA, at 108 MHz, reads them from DDR memory and rebuilds the pictures (inverse transform, intra prediction, motion compensation with the weights of B pictures) in 64 slots of 4 MB; then the zero-copy block brings the picture to the size of the screen (it narrows 1080p to 1280 or 960 pixels and resamples the other sizes) and writes it into the frame buffer in YUV. The ARM no longer touches the pixels. With the 3.0 core the menu core uses 55% of the FPGA's logic, 17% of its internal memory and 85% of its multipliers. How it all works, for anyone who wants to change or improve it, is in the [accelerator technical sheet](docs/TECHNICAL_SHEET_ACCELERATOR_EN.md) ([Italiano](docs/SCHEDA_TECNICA_ACCELERATORE_IT.md)).
+- **CABAC reader in the FPGA (modules `acc_parse`, `cab_dec`, from 4.0):** for CABAC video the ARM no longer reads the video: it writes into the ring only the compressed bytes of each slice (command A6, 10-20 KB per picture). `acc_parse` reads them at 85.7 MHz and produces the same commands the ARM used to write; the engine now runs at 100 MHz, the rest of the core at 108 MHz. The player uses the FPGA CABAC reader only when the core declares it (bit 22 of word 20); CAVLC video, a damaged slice (until the next IDR) or `MC_NOCABAC=1` send the work back to the ARM as in 3.6. The 4.0 core uses 94% of the logic, 43% of the internal memory and 74% of the multipliers.
 
-L'FPGA non ha spazio per un decodificatore H.264 completo: per questo divide il lavoro con l'ARM, che legge il video, e solo per l'H.264 a 8 bit progressivo da 1024x400 a 2048x1088 (720p, 810p, 1080p). Gli altri video li decodifica tutti l'ARM.
+The FPGA has no room for a complete H.264 decoder: that is why it shares the work with the ARM, which reads the video, and only for progressive 8-bit H.264 from 1024x400 to 2048x1088 (720p, 810p, 1080p). All other video is decoded by the ARM.
 
-## Novità della versione 2.0
+## What's new in version 2.0
 
-- **Colori convertiti dall'FPGA:** il core del menu converte i colori da YUV a RGB, lavoro che prima faceva l'ARM. I video MP4 in H.264 a 720p ora sono fluidi: le immagini non mostrate scendono dal 10% a circa il 2%.
-- **Audio e video sincronizzati:** il video aspetta l'audio quando serve, con un piccolo rallentamento invece di uno scatto. Il cambio della traccia audio durante il film (per esempio da 5.1 a commento stereo) avviene senza interruzioni.
-- **Super Video CD:** dischi con i menu PBC, e ora anche immagini `.bin` + `.cue` copiate sulla SD.
-- **Uscita VGA a 15 kHz per i CRT** dal core del menu, insieme all'HDMI.
-- **Convivenza con il Main di Physical Disc:** i giochi su disco ora li gestisce il Main di Physical Disc dentro i core delle console; MMC si occupa di dischi video e file.
-- **File di impostazioni** `/media/fat/linux/mediacenter.ini` per regolare il lettore senza toccare gli script.
-- I video più larghi dello schermo (per esempio 1440x810) ora si vedono interi, ristretti alla larghezza dello schermo.
+- **Colours converted by the FPGA:** the menu core converts colours from YUV to RGB, work the ARM used to do. 720p H.264 MP4 video now plays smoothly: frames not shown drop from 10% to about 2%.
+- **Audio and video in sync:** the picture waits for the sound when needed, slowing down slightly instead of stuttering. Changing audio track during a film (for example from 5.1 to a stereo commentary) is seamless.
+- **Super Video CD:** discs with PBC menus, and now also `.bin` + `.cue` images copied to the SD card.
+- **15 kHz VGA output for CRTs** from the menu core, alongside HDMI.
+- **Living alongside the Physical Disc Main:** game discs are now handled by the Physical Disc Main inside the console cores; MMC takes care of video discs and files.
+- **Settings file** `/media/fat/linux/mediacenter.ini` to adjust the player without editing scripts.
+- Videos wider than the screen (for example 1440x810) are now shown whole, narrowed to the screen width.
 
-## Convivenza con MiSTer Physical Disc
+## Living alongside MiSTer Physical Disc
 
-MMC funziona insieme al Main di [MiSTer Physical Disc](https://github.com/Anime0t4ku/Main_MiSTer_Physical_Disc) di Anime0t4ku (`MiSTer_Physical-CD`), da installare a parte. Ognuno fa la sua parte:
+MMC works together with Anime0t4ku's [MiSTer Physical Disc](https://github.com/Anime0t4ku/Main_MiSTer_Physical_Disc) Main (`MiSTer_Physical-CD`), installed separately. Each does its own part:
 
-| Chi | Dove lavora | Cosa fa |
+| Who | Where it works | What it does |
 | --- | --- | --- |
-| **MiSTer MediaCenter** | Nel menu del MiSTer | Riconosce il disco inserito. DVD-Video, Video CD, Super Video CD e DVD dati li apre con il lettore; i giochi li avvia con il core di `_Physical Disc Cores` |
-| **MiSTer Physical Disc** | Dentro i core delle console | Legge il disco del gioco: subcanale Q, protezione LibCrypt della PSX, CD+G per il karaoke sul Mega CD, immagini CHD |
+| **MiSTer MediaCenter** | In the MiSTer menu | Recognizes the inserted disc. DVD-Video, Video CDs, Super Video CDs and data DVDs open with the player; games start with the `_Physical Disc Cores` core |
+| **MiSTer Physical Disc** | Inside the console cores | Reads the game disc: Q subchannel, PSX LibCrypt protection, CD+G karaoke on the Mega CD, CHD images |
 
-Il MiSTer passa da un Main all'altro da solo, secondo le righe `main=` di `MiSTer.ini`.
+The MiSTer switches between the two Mains by itself, following the `main=` lines in `MiSTer.ini`.
 
-### Configurazione per usarli insieme
+### Setup to use them together
 
-Servono tutti e due i Main nella cartella principale della SD:
+Both Mains go in the root of the SD card:
 
-| File | Da dove |
+| File | Where from |
 | --- | --- |
-| `/media/fat/MiSTer_MediaCenter` | Da questo progetto ([Releases](../../releases)) |
-| `/media/fat/MiSTer_Physical-CD` | Da [MiSTer Physical Disc](https://github.com/Anime0t4ku/Main_MiSTer_Physical_Disc/releases) |
+| `/media/fat/MiSTer_MediaCenter` | This project ([Releases](../../releases)) |
+| `/media/fat/MiSTer_Physical-CD` | [MiSTer Physical Disc](https://github.com/Anime0t4ku/Main_MiSTer_Physical_Disc/releases) |
 
-Poi in `/media/fat/MiSTer.ini` aggiungi queste righe (se le sezioni ci sono già, correggi solo la riga `main=`):
+Then add these lines to `/media/fat/MiSTer.ini` (if the sections already exist, only fix the `main=` line):
 
 ```ini
-; Menu del MiSTer: MiSTer MediaCenter riconosce i dischi
-; e apre DVD, Video CD, Super Video CD e file video
+; MiSTer menu: MiSTer MediaCenter recognizes discs
+; and opens DVDs, Video CDs, Super Video CDs and video files
 [menu]
 main=MiSTer_MediaCenter
 PHYSICAL_DISC_BOOT=1
 
-; Core dei giochi su disco (_Physical Disc Cores): il Main
-; di Physical Disc legge il disco (PSX, Saturn, Mega CD...)
+; Game disc cores (_Physical Disc Cores): the Physical
+; Disc Main reads the disc (PSX, Saturn, Mega CD...)
 [A0CD-*]
 main=MiSTer_Physical-CD
 ```
 
-Riavvia il MiSTer. Da quel momento:
+Restart the MiSTer. From then on:
 
-1. nel menu lavora MiSTer MediaCenter: inserisci un DVD o un Video CD e parte il lettore; inserisci un gioco e MMC avvia il core giusto;
-2. appena parte il core del gioco, il MiSTer passa da solo al Main di Physical Disc, che legge il disco;
-3. quando esci dal gioco e torni al menu, il MiSTer torna da solo a MiSTer MediaCenter (se a volte non succede, vedi [Dopo un gioco con il Main di Physical Disc](#dopo-un-gioco-con-il-main-di-physical-disc)).
+1. MiSTer MediaCenter runs in the menu: insert a DVD or a Video CD and the player starts; insert a game and MMC starts the right core;
+2. as soon as the game core starts, the MiSTer switches by itself to the Physical Disc Main, which reads the disc;
+3. when you leave the game and go back to the menu, the MiSTer switches back to MiSTer MediaCenter by itself (if sometimes it does not, see [After a game with the Physical Disc Main](#after-a-game-with-the-physical-disc-main)).
 
-Attenzione:
+Note:
 
-- ogni sezione accetta **una sola** riga `main=`: se ce ne sono due vale solo l'ultima, quindi non mettere i due Main nella stessa sezione;
-- se il file del Main di Physical Disc sulla SD ha un altro nome, scrivi quello dopo `main=`;
-- senza la sezione `[A0CD-*]` i giochi partono ma il disco non viene letto;
-- `PHYSICAL_DISC_BOOT=1` è facoltativo: fa partire all'accensione il disco già nel lettore;
-- le opzioni del Main di Physical Disc (per esempio `MEGACD_SUBCODE_LOG`) vanno nella sezione `[A0CD-*]`.
+- each section takes **a single** `main=` line: if there are two only the last one counts, so do not put both Mains in the same section;
+- if the Physical Disc Main file on your SD card has another name, write that after `main=`;
+- without the `[A0CD-*]` section games start but the disc is not read;
+- `PHYSICAL_DISC_BOOT=1` is optional: it starts the disc already in the drive at power-on;
+- Physical Disc Main options (for example `MEGACD_SUBCODE_LOG`) go in the `[A0CD-*]` section.
 
-Le altre impostazioni sono spiegate in [Installazione](#3-modifica-mediafatmisterini).
+The other settings are explained in [Installation](#3-edit-mediafatmisterini).
 
-Se inserisci un DVD mentre sei in un gioco, esci al menu del MiSTer: lì MMC lo riconosce e lo fa partire.
+If you insert a DVD while a game is running, go back to the MiSTer menu: MMC recognizes it there and starts it.
 
-### Dopo un gioco con il Main di Physical Disc
+### After a game with the Physical Disc Main
 
-A volte, uscendo da un gioco (per esempio un gioco PSX con OSD → **Reset/Exit**), il menu resta al Main di Physical Disc invece di tornare a MiSTer MediaCenter. Il Main di Physical Disc carica il menu normale del MiSTer, senza la parte di MMC per il CRT. Te ne accorgi così: sul televisore HDMI si vede il menu, mentre sul CRT compare l'avviso "If you see this, then you need to modify MiSTer.ini".
+Sometimes, when you leave a game (for example a PSX game with OSD → **Reset/Exit**), the menu stays with the Physical Disc Main instead of going back to MiSTer MediaCenter. The Physical Disc Main loads the normal MiSTer menu, without MMC's CRT part. You can tell because the HDMI TV shows the menu, while the CRT shows the notice "If you see this, then you need to modify MiSTer.ini".
 
-Dalla versione 2.6 lo script **mediacenter** se ne accorge da solo:
+Since version 2.6 the **mediacenter** script notices this by itself:
 
-1. lanci **mediacenter** da **Scripts** come sempre;
-2. se nel menu sta lavorando un altro Main, lo script scrive per qualche secondo "Riavvio il Main di MiSTer MediaCenter", chiude quel Main e avvia `MiSTer_MediaCenter`;
-3. il Main di MMC ricarica il suo core del menu e il CRT torna a posto;
-4. **lancia di nuovo mediacenter da Scripts**: questa seconda volta il lettore parte normalmente, sia in HDMI sia sul CRT.
+1. start **mediacenter** from **Scripts** as usual;
+2. if another Main is running the menu, the script shows "Restarting the MiSTer MediaCenter Main" for a few seconds, closes that Main and starts `MiSTer_MediaCenter`;
+3. the MMC Main reloads its menu core and the CRT is back to normal;
+4. **start mediacenter from Scripts again**: this second time the player starts normally, on both HDMI and the CRT.
 
-Serve solo questo secondo avvio, nient'altro: niente riavvii del MiSTer e niente modifiche a `MiSTer.ini`. Lo script lo fa solo se in `MiSTer.ini`, nella sezione `[menu]`, c'è `main=MiSTer_MediaCenter`. Nel file `/tmp/mediacenter_main.log` resta la riga `script: menu run by ...` con il Main che ha trovato.
+Only this second start is needed: no MiSTer restart and no change to `MiSTer.ini`. The script does this only when the `[menu]` section of `MiSTer.ini` has `main=MiSTer_MediaCenter`. The file `/tmp/mediacenter_main.log` keeps the line `script: menu run by ...` with the Main it found.
 
-## Cosa riproduce
+## What it plays
 
-| Disco o file | Come si avvia | Funzioni |
+| Disc or file | How it starts | Features |
 | --- | --- | --- |
-| DVD-Video, anche originali protetti (CSS) | Parte da solo quando inserisci il disco | Menu del disco, capitoli, tracce audio, sottotitoli, avanti e indietro veloce |
-| Video CD 1.0, 1.1 e 2.0 | Parte da solo quando inserisci il disco | Menu PBC, capitoli, canale audio |
-| Super Video CD | Parte da solo quando inserisci il disco | Menu PBC, capitoli, tracce audio, avanti e indietro veloce |
-| Immagini di Super Video CD `.bin` + `.cue` | Da **Scripts → Mister_Media_Center**, aprendo il file `.cue` | Come il disco, con i menu |
-| DVD dati (DVD-R o DVD+R) con DivX, MP4, MP3… | Quando inserisci il disco si apre da solo l'elenco dei file | Come per i file |
-| Video DivX, Xvid, MP4, MKV, MPEG e VOB | Da **Scripts → Mister_Media_Center**, scegliendo SD, USB o rete | Tracce audio, sottotitoli testo (file `.srt`, `.ass`, `.vtt` esterni e tracce dentro MKV e MP4), capitoli (o salti di 60 secondi), avanti e indietro veloce |
-| Immagini DVD `.iso` e cartelle `VIDEO_TS` | Da **Scripts → Mister_Media_Center** | Come un DVD |
-| Musica MP1, MP2, MP3, Ogg, Opus, FLAC, WAV e AAC; moduli tracker MOD, XM, S3M, IT (e MED, MTM, 669, OKT, STM...) | Da **Scripts → Mister_Media_Center** | I brani di una cartella si ascoltano di seguito, come un album |
-| CD audio (anche CD Extra) e immagini `.bin`/`.cue` audio | Parte da solo nella schermata audio di `mediacenter` (oppure con il core indicato in `AUDIOCD=` o con [MiSTer Hi-Fi](https://github.com/Anime0t4ku/MiSTer_Hi-Fi)) | Brani di seguito senza pause, nomi dal CD-Text, ◄► brano, L/R veloce |
-| Film, serie e musica di un server [Jellyfin](https://jellyfin.org) (per esempio sul Mac o sul PC) | Da **Scripts → Mister_Media_Center → Jellyfin** | Il file originale arriva così com'è: acceleratore FPGA, CRT, schermata audio, sottotitoli e tracce audio come per un file sulla SD; riprende dal punto lasciato |
-| Giochi PSX, Saturn, Mega CD, PC Engine CD… | Partono da soli, con i core di `_Physical Disc Cores` | Gestiti dal Main di Physical Disc |
+| DVD-Video, protected originals included (CSS) | Starts by itself when you insert the disc | Disc menus, chapters, audio tracks, subtitles, fast forward and rewind |
+| Video CD 1.0, 1.1 and 2.0 | Starts by itself when you insert the disc | PBC menus, chapters, audio channel |
+| Super Video CD | Starts by itself when you insert the disc | PBC menus, chapters, audio tracks, fast forward and rewind |
+| Super Video CD `.bin` + `.cue` images | From **Scripts → Mister_Media_Center**, opening the `.cue` file | As the disc, with its menus |
+| Data DVDs (DVD-R or DVD+R) with DivX, MP4, MP3… | The file list opens by itself when you insert the disc | As for files |
+| DivX, Xvid, MP4, MKV, MPEG and VOB video | From **Scripts → Mister_Media_Center**, choosing SD, USB or network | Audio tracks, text subtitles (external `.srt`, `.ass`, `.vtt` files and tracks inside MKV and MP4), chapters (or 60-second jumps), fast forward and rewind |
+| DVD `.iso` images and `VIDEO_TS` folders | From **Scripts → Mister_Media_Center** | As a DVD |
+| MP1, MP2, MP3, Ogg, Opus, FLAC, WAV and AAC music; MOD, XM, S3M, IT tracker modules (and MED, MTM, 669, OKT, STM...) | From **Scripts → Mister_Media_Center** | The tracks of a folder play one after the other, like an album |
+| Audio CDs (CD Extra too) and audio `.bin`/`.cue` images | Start by themselves in the `mediacenter` audio screen (or with the core set in `AUDIOCD=` or with [MiSTer Hi-Fi](https://github.com/Anime0t4ku/MiSTer_Hi-Fi)) | Tracks play with no gaps, names from CD-Text, ◄► track, L/R fast |
+| Movies, series and music from a [Jellyfin](https://jellyfin.org) server (for example on a Mac or PC) | From **Scripts → Mister_Media_Center → Jellyfin** | The original file arrives as it is: FPGA accelerator, CRT, audio screen, subtitles and audio tracks as for a file on the SD card; resumes where you left off |
+| PSX, Saturn, Mega CD, PC Engine CD… games | Start by themselves, with the `_Physical Disc Cores` | Handled by the Physical Disc Main |
 
-I CD-R con file DivX o MP3 non partono da soli: si aprono da **Scripts → Mister_Media_Center → Disco nel lettore**.
+CD-Rs with DivX or MP3 files do not start by themselves: open them from **Scripts → Mister_Media_Center → Disc in the drive**.
 
 ### Jellyfin
 
-MMC si collega a un server [Jellyfin](https://jellyfin.org) della rete di casa, quello ufficiale, installato per esempio sul Mac o sul PC dove tieni film e musica. La voce **Jellyfin** è nell'elenco delle sorgenti.
+MMC connects to a [Jellyfin](https://jellyfin.org) server on the home network (the official one), installed for example on the Mac or PC that holds your movies and music. The **Jellyfin** entry is in the source list.
 
-- **Il server:** MMC lo cerca da solo nella rete. Se non lo trova, scrivi il suo indirizzo in `mediacenter.ini`, per esempio `MC_JELLYFIN=http://192.168.0.10:8096`.
-- **L'accesso, la prima volta:** MMC mostra un codice di 6 cifre. In Jellyfin sul computer apri **Profilo → Quick Connect** e scrivi il codice. Quick Connect si accende in **Pannello di controllo → Generale**. In alternativa scrivi utente e password in `mediacenter.ini` (`MC_JELLYFIN_USER`, `MC_JELLYFIN_PASS`). La chiave che Jellyfin dà a MMC resta in `/media/fat/linux/mediacenter_jellyfin.cfg`: cancellalo per scollegare la MiSTer.
-- **Cosa arriva:** il file originale, se MMC lo legge (H.264 fino a 1920x1080 a 8 bit, MPEG-2, DivX/Xvid, VC-1, con audio AC3, DTS, AAC, MP3, FLAC…). Solo i formati che MMC non legge (HEVC/H.265, AV1, VP9, H.264 a 10 bit, 4K, audio TrueHD) li converte il server in H.264 con audio AC3: 1080p a 8 Mbit/s per i video fino a 25 immagini al secondo, 720p a 6 Mbit/s per quelli più veloci (oltre i 30 fps portati a 30). Per convertire serve un computer abbastanza potente.
-- **Il server:** per installarlo e configurarlo segui la [documentazione ufficiale di Jellyfin](https://jellyfin.org/docs/general/installation/), con la pagina per il [Mac](https://jellyfin.org/docs/general/installation/macos). Per convertire con la scheda video del computer vedi [Hardware Acceleration](https://jellyfin.org/docs/general/post-install/transcoding/hardware-acceleration/).
-- **Continua a guardare:** MMC dice a Jellyfin dove ti sei fermato. Riaprendo il titolo chiede se riprendere da lì, e la stessa posizione la vedi anche in Jellyfin sul computer.
+- **The server:** MMC finds it on the network by itself. If it does not, write its address in `mediacenter.ini`, for example `MC_JELLYFIN=http://192.168.0.10:8096`.
+- **Signing in, the first time:** MMC shows a 6-digit code. In Jellyfin on the computer open **Profile → Quick Connect** and type the code. Quick Connect is turned on in **Dashboard → General**. Or write user and password in `mediacenter.ini` (`MC_JELLYFIN_USER`, `MC_JELLYFIN_PASS`). The key Jellyfin gives MMC is kept in `/media/fat/linux/mediacenter_jellyfin.cfg`: delete it to disconnect the MiSTer.
+- **What is sent:** the original file, when MMC reads it (H.264 up to 1920x1080 8-bit, MPEG-2, DivX/Xvid, VC-1, with AC3, DTS, AAC, MP3, FLAC… audio). Only the formats MMC cannot read (HEVC/H.265, AV1, VP9, 10-bit H.264, 4K, TrueHD audio) are converted by the server to H.264 with AC3 audio: 1080p at 8 Mbit/s for video up to 25 frames per second, 720p at 6 Mbit/s for faster video (above 30 fps brought down to 30). Converting needs a reasonably powerful computer.
+- **The server:** to install and set it up, follow the [official Jellyfin documentation](https://jellyfin.org/docs/general/installation/), with the [Mac](https://jellyfin.org/docs/general/installation/macos) page. For conversion with the computer's graphics card see [Hardware Acceleration](https://jellyfin.org/docs/general/post-install/transcoding/hardware-acceleration/).
+- **Continue watching:** MMC tells Jellyfin where you stopped. Opening the title again asks whether to resume from there, and Jellyfin on the computer shows the same position.
 
-## Formati e risoluzioni consigliate
+## Formats and recommended resolutions
 
-MMC è fatto per i video a risoluzione standard. Queste sono le risoluzioni massime consigliate:
+MMC is made for standard-definition video. These are the recommended maximum resolutions:
 
-| Formato | Risoluzione massima consigliata | Risultato |
+| Format | Recommended maximum resolution | Result |
 | --- | --- | --- |
-| DVD-Video (MPEG-2) | 720x576 (PAL), 720x480 (NTSC) | Perfetto |
-| Video CD (MPEG-1) | 352x288 (PAL), 352x240 (NTSC) | Perfetto |
-| Super Video CD (MPEG-2) | 480x576 (PAL), 480x480 (NTSC) | Perfetto |
-| DivX, Xvid (MPEG-4) | 720x576 | Fluido |
-| MP4, MKV in H.264 a 8 bit | 1280x720 | Fluido |
-| MP4, MKV in H.264 a 8 bit progressivo | 1920x1080 (fino a 2048x1088), con l'acceleratore nell'FPGA: dalla 3.6 anche 720p, 810p e film come 1728x720 | Fluido |
-| Musica | Qualsiasi | Perfetta |
+| DVD-Video (MPEG-2) | 720x576 (PAL), 720x480 (NTSC) | Perfect |
+| Video CD (MPEG-1) | 352x288 (PAL), 352x240 (NTSC) | Perfect |
+| Super Video CD (MPEG-2) | 480x576 (PAL), 480x480 (NTSC) | Perfect |
+| DivX, Xvid (MPEG-4) | 720x576 | Smooth |
+| MP4, MKV in 8-bit H.264 | 1280x720 | Smooth |
+| MP4, MKV in progressive 8-bit H.264 | 1920x1080 (up to 2048x1088), with the accelerator in the FPGA: from 3.6 also 720p, 810p and films such as 1728x720 | Smooth |
+| Music | Any | Perfect |
 
-**I video oltre i 720p che non sono H.264 a 8 bit progressivo (fino a 2048x1088), quelli in H.264 a 10 bit (Hi10p) e quelli in HEVC/H.265 sono sconsigliati.** Si riproducono, con l'audio sempre fluido, ma il MiSTer non riesce a mostrare tutti i fotogrammi e l'immagine scatta. Misure fatte su un MiSTer vero:
+**Video above 720p that is not progressive 8-bit H.264 (up to 2048x1088), 10-bit H.264 (Hi10p) and HEVC/H.265 are not recommended.** They play, with smooth audio, but the MiSTer cannot show every frame and the picture stutters. Measured on a real MiSTer:
 
-| Video | Fotogrammi non mostrati |
+| Video | Frames not shown |
 | --- | --- |
-| DVD (MPEG-2 720x576) | meno dell'1% |
-| H.264 8 bit 1280x720 | 0,1% con l'acceleratore della 3.6 (One Piece Episodio 938); senza, 0,1% a piena risoluzione nella 2.7 (1,4–2,5% nelle versioni precedenti, il 10% prima che l'FPGA convertisse i colori) |
-| H.264 8 bit 1728x720 (2,40:1) | 0,0% con l'acceleratore della 3.6 (Tears of Steel; 29,6% prima) |
-| H.264 8 bit 1440x810 | 0,0% con l'acceleratore della 3.6 (circa 1,4% senza, era circa 65% fino alla 2.5) |
-| H.264 8 bit 1920x1080 | 0% nei tratti senza salti con l'acceleratore della 3.0 (circa 14% nella 2.8, One Piece) |
-| H.264 10 bit (Hi10p) 1280x720 | circa 78% (misurato con la versione 1.0) |
+| DVD (MPEG-2 720x576) | less than 1% |
+| 8-bit H.264 1280x720 | 0.1% with the 3.6 accelerator (One Piece Episode 938); without it, 0.1% at full resolution in 2.7 (1.4–2.5% in earlier versions, 10% before the FPGA converted the colours) |
+| 8-bit H.264 1728x720 (2.40:1) | 0.0% with the 3.6 accelerator (Tears of Steel; 29.6% before) |
+| 8-bit H.264 1440x810 | 0.0% with the 3.6 accelerator (about 1.4% without it, was about 65% up to 2.5) |
+| 8-bit H.264 1920x1080 | 0% in stretches without seeks with the 3.0 accelerator (about 14% in 2.8, One Piece) |
+| 10-bit H.264 (Hi10p) 1280x720 | about 78% (measured with version 1.0) |
 
-Con un video H.264 a 720p l'ARM impiega circa 30 ms per decodificare un'immagine, su 41,7 ms disponibili a 24 immagini al secondo. Per questo la conversione dei colori, che occupava altri 16 ms, è passata all'FPGA: ora l'ARM copia l'immagine in 5,5 ms.
+With a 720p H.264 video the ARM needs about 30 ms to decode a picture, out of 41.7 ms available at 24 pictures per second. That is why the colour conversion, which took another 16 ms, moved to the FPGA: the ARM now copies the picture in 5.5 ms.
 
-Il limite è nell'hardware, da tutte e due le parti:
+The limit is in the hardware, on both sides:
 
-- **ARM:** tutta la decodifica avviene sul processore ARM Cortex-A9 a 800 MHz del DE10-Nano, che non ha un decodificatore video hardware. Basta per DVD e DivX, non per l'H.264 in alta definizione.
-- **FPGA:** non ha spazio per un decodificatore H.264 completo, e non ne esiste uno libero adatto al MiSTer. Dalla 3.0 ricostruisce le immagini dei video H.264 1080p mentre l'ARM legge il video; per il resto si occupa dell'uscita video (conversione dei colori, ingrandimento per l'HDMI e segnale a 15 kHz).
+- **ARM:** all decoding runs on the DE10-Nano's 800 MHz ARM Cortex-A9, which has no hardware video decoder. It is enough for DVDs and DivX, not for high-definition H.264.
+- **FPGA:** there is no room for a complete H.264 decoder, and no free one suited to the MiSTer exists. From 3.0 it rebuilds the pictures of 1080p H.264 video while the ARM reads the video; otherwise it handles the video output (colour conversion, scaling for HDMI and the 15 kHz signal).
 
-Sul CRT, poi, l'alta definizione non serve: l'immagine viene comunque riportata a 480 o 576 righe.
+On a CRT, high definition brings nothing anyway: the picture is brought back to 480 or 576 lines.
 
-Per guardare un video HD conviene convertirlo, per esempio con HandBrake, a risoluzione DVD: codifica H.264, profilo High, 8 bit, oppure Xvid. Non usare H.264 a 10 bit (Hi10p) né HEVC/H.265.
+To watch an HD video, convert it to DVD resolution, for example with HandBrake: H.264 encoder, High profile, 8-bit, or Xvid. Avoid 10-bit H.264 (Hi10p) and HEVC/H.265.
 
-## Uscita video: HDMI e CRT a 15 kHz
+## Video output: HDMI and 15 kHz CRT
 
-- **HDMI (televisore LCD):** lo scaler dell'FPGA ingrandisce il video alla risoluzione impostata con `video_mode` in `MiSTer.ini`, con le proporzioni giuste (4:3, 16:9, 2.35:1 con le bande nere).
-- **VGA a 15 kHz (televisore CRT):** il core `menu_mediacenter.rbf` manda il video al CRT con il suo segnale originale. Gli elenchi del lettore escono a 480i (576i con `menu_pal=1` in `MiSTer.ini`); un DVD esce interlacciato a 576i (PAL) o 480i (NTSC), come da un lettore DVD, e con il modo Auto il CRT cambia frequenza da solo; un film in 16:9 viene mostrato con le bande nere sopra e sotto (letterbox).
+- **HDMI (LCD TV):** the FPGA scaler enlarges the video to the resolution set with `video_mode` in `MiSTer.ini`, with the right shape (4:3, 16:9, 2.35:1 with black bars).
+- **15 kHz VGA (CRT TV):** the `menu_mediacenter.rbf` core sends the video to the CRT as its original signal. The player's lists come out at 480i (576i with `menu_pal=1` in `MiSTer.ini`); a DVD comes out interlaced at 576i (PAL) or 480i (NTSC), as from a DVD player, and in Auto mode the CRT changes frequency by itself; a 16:9 film is shown with black bars above and below (letterbox).
 
-MMC non ha bisogno di forzare niente: HDMI e CRT funzionano con le impostazioni normali del MiSTer. Basta che nella parte generale `[MiSTer]` di `MiSTer.ini` lo scaler non sia collegato alla VGA:
+MMC does not need to force anything: HDMI and CRT work with the MiSTer's normal settings. The general `[MiSTer]` part of `MiSTer.ini` just needs the scaler not to be sent to the VGA:
 
 ```ini
 [MiSTer]
-vga_scaler=0          ; la VGA porta il segnale del core, non quello dello scaler
-forced_scandoubler=0  ; il CRT riceve 15 kHz
-composite_sync=1      ; solo con cavo SCART (sincronismo composito)
-video_mode=0          ; risoluzione dell'HDMI, per esempio 1280x720
+vga_scaler=0          ; VGA carries the core's signal, not the scaler's
+forced_scandoubler=0  ; the CRT gets 15 kHz
+composite_sync=1      ; only with a SCART cable (composite sync)
+video_mode=0          ; HDMI resolution, for example 1280x720
 ```
 
-Nella sezione `[menu]` **non** mettere `vga_scaler=1`, `video_mode`, `direct_video` o altre forzature dello scaler: valgono solo per il menu, dove gira MMC, e prendono il posto delle impostazioni generali. Con `vga_scaler=1` e un `video_mode` a 240 righe, per esempio, sul CRT arriva l'immagine dello scaler, stretta e tagliata ai lati.
+For a CRT connected over **S-Video** or **composite video** (with this fork's Y/C core, see [About this fork](#about-this-fork)), also add `vga_mode=svideo` (or `vga_mode=cvbs`) and `ntsc_mode=0` (0 NTSC, 1 PAL-60, 2 PAL-M).
 
-> ⚠️ **Con `direct_video=1` MMC non usa la sua uscita CRT.** `direct_video=1` serve per i convertitori HDMI→VGA e per gli scaler esterni (per esempio RetroTINK). Con questa impostazione, quando gira MMC il MiSTer manda sulla VGA l'immagine del suo scaler: Regola CRT non ha effetto e l'elenco può uscire ingrandito o tagliato. Per usare MMC su un CRT a 15 kHz collegato all'uscita analogica DB-15 lascia `direct_video=0`. Se ti serve `direct_video=1`, regola l'immagine dai comandi del televisore e lascia Regola CRT a 0 e Modo 15 kHz su Auto.
+Do **not** put `vga_scaler=1`, `video_mode`, `direct_video` or other scaler overrides in the `[menu]` section: they apply only to the menu, where MMC runs, and replace the general settings. With `vga_scaler=1` and a 240-line `video_mode`, for example, the CRT gets the scaler's picture, narrow and cut at the sides.
 
-Provata da rgm su un televisore Sony Trinitron con cavo SCART RGB: DVD e DivX centrati e interi, interlacciati a 576i; nello stesso momento HDMI a 720p corretto.
+> ⚠️ **With `direct_video=1` MMC does not use its own CRT output.** `direct_video=1` is for HDMI→VGA converters and external scalers (for example RetroTINK). With it, while MMC runs the MiSTer sends its scaler's picture to VGA: CRT Adjust has no effect and the list may look enlarged or cut. To use MMC on a 15 kHz CRT connected to the DB-15 analog output keep `direct_video=0`. If you need `direct_video=1`, adjust the picture with the TV's controls and leave CRT Adjust at 0 and 15 kHz mode on Auto.
 
-### Regola CRT (geometria)
+Tested by rgm on a Sony Trinitron TV with a SCART RGB cable: DVD and DivX centred and whole, interlaced at 576i; at the same time HDMI at 720p correct.
 
-Se il CRT ha la geometria sballata, l'immagine si può stringere, allargare e spostare senza toccare i trimmer del televisore. Apri lo script **mediacenter** e scegli l'ultima voce, **Regola CRT (dimensioni e posizione)**. Compare un'immagine di prova con un bordo rosso: regola **Larghezza**, **Posizione orizzontale**, **Altezza** e **Posizione verticale** finché il bordo tocca i lati dello schermo.
+### CRT Adjust (geometry)
 
-| Tasto | Cosa fa |
+If the CRT's geometry is off, the picture can be narrowed, widened and moved without touching the TV's trimmers. Open the **Mister_Media_Center** script and pick the last entry, **CRT Adjust (size and position)**. A test picture with a red border appears: adjust **Width**, **Horiz. position**, **Height** and **Vert. position** until the border touches the sides of the screen.
+
+| Button | What it does |
 | --- | --- |
-| ▲ ▼ | Sceglie la voce |
-| ◄ ► | Cambia il valore di un passo (L / R di quattro passi) |
-| A | Salva in `mediacenter.ini` ed esce |
-| B | Esce senza salvare |
-| Y | Riporta tutto a zero |
+| ▲ ▼ | Picks the entry |
+| ◄ ► | Changes the value by one step (L / R by four steps) |
+| A | Saves to `mediacenter.ini` and exits |
+| B | Exits without saving |
+| Y | Resets everything to zero |
 
-Le regolazioni valgono per il video del lettore sull'uscita a 15 kHz; l'HDMI non cambia. Il core del menu ridisegna l'immagine nel nuovo riquadro senza cambiare il sincronismo, quindi il CRT non perde mai l'aggancio e i colori restano quelli originali. Questa funzione è stata possibile grazie al lavoro di Umberto Parisi (rmonic79) dei Beceri Videoludici: viene dal suo [MiSTer CRT Adjust](https://github.com/rmonic79/MiSTer-CRT-Adjust), adattato al modo in cui MMC disegna l'immagine. Seguite il loro canale YouTube, [I Beceri Videoludici](https://youtube.com/@rmonic79_ibecerivideoludici).
+The adjustments apply to the player's video on the 15 kHz output; HDMI does not change. The menu core redraws the picture in the new rectangle without changing the sync, so the CRT never loses lock and the colours stay the original ones. This feature was made possible by the work of Umberto Parisi (rmonic79) of Beceri Videoludici: it comes from his [MiSTer CRT Adjust](https://github.com/rmonic79/MiSTer-CRT-Adjust), adapted to the way MMC draws the picture. Follow their YouTube channel, [I Beceri Videoludici](https://youtube.com/@rmonic79_ibecerivideoludici).
 
-Nella stessa schermata ci sono quattro voci gestite dal core FPGA del menu:
+The same screen has four entries handled by the menu's FPGA core:
 
-| Voce | Valori |
+| Entry | Values |
 | --- | --- |
-| **Modo 15 kHz** | **Auto** (576i per i DVD PAL e i video a 25/50 fps, 480i per i DVD NTSC e i video a 23,976/29,97/59,94 fps; elenchi in 480i o 576i secondo `menu_pal`), oppure fisso **576i PAL**, **288p PAL**, **480i NTSC**, **240p NTSC** |
-| **Filtro tremolio** | **Auto** (acceso negli elenchi interlacciati, spento sul video e a 288p/240p), **Spento**, **Acceso** |
-| **Formato** | **Auto** (quello che dichiara il disco o il file), **Pieno** (stirato senza bande), **4:3**, **16:9**, **Anamorfico 2,35:1**, **Cinema 1,85:1**; vale anche per l'HDMI. Si cambia anche durante il film con **Start** |
-| **Pan & scan** | Solo CRT: l'immagine riempie l'altezza e i lati vengono tagliati |
+| **15 kHz mode** | **Auto** (576i for PAL DVDs and 25/50 fps videos, 480i for NTSC DVDs and 23.976/29.97/59.94 fps videos; lists in 480i or 576i following `menu_pal`), or fixed **576i PAL**, **288p PAL**, **480i NTSC**, **240p NTSC** |
+| **Flicker filter** | **Auto** (on for interlaced lists, off for video and at 288p/240p), **Off**, **On** |
+| **Format** | **Auto** (what the disc or file declares), **Full** (stretched, no bars), **4:3**, **16:9**, **Anamorphic 2.35:1**, **Cinema 1.85:1**; it applies to HDMI too. It can also be changed during the film with **Start** |
+| **Pan & scan** | CRT only: the picture fills the height and the sides are cut |
 
-Il filtro fonde ogni riga con quella sotto: le scritte bianche sottili non sfarfallano più sull'uscita interlacciata. Sul video resta spento in Auto perché i comandi e i sottotitoli sono già ammorbiditi dal lettore, e il film resta nitido.
+The filter blends every line with the one below it: thin white text no longer flickers on the interlaced output. In Auto it stays off for video because the player already smooths the controls and subtitles, and the film stays sharp.
 
-Sotto le voci compare **Misurata**: la risoluzione che il Main misura davvero sull'uscita del core (per esempio `720x576i 15.63 kHz 50.0 Hz`). La stessa riga, con il modo atteso, finisce anche in `/tmp/mediacenter.log`.
+Below the entries, **Measured** shows the mode the Main actually measures on the core's output (for example `720x576i 15.63 kHz 50.0 Hz`). The same line, with the expected mode, also goes to `/tmp/mediacenter.log`.
 
-Gli elenchi e la schermata Regola CRT usano un'immagine larga 720 punti con le righe del modo scelto: 480 in Auto (576 con `menu_pal=1`), oppure 576, 288, 480 o 240, con le scritte nei 640 punti centrali. Il CRT la mostra punto per punto e le scritte restano intere; in HDMI viene ingrandita. Con `MC_MENU_HD=1` in `mediacenter.ini` gli elenchi tornano a 1280x720 come nella versione 2.1.
+The lists and the CRT Adjust screen use a picture 720 pixels wide with the lines of the chosen mode: 480 in Auto (576 with `menu_pal=1`), or 576, 288, 480 or 240, with the text in the middle 640 pixels. The CRT shows it pixel for pixel and the text stays whole; HDMI enlarges it. With `MC_MENU_HD=1` in `mediacenter.ini` the lists go back to 1280x720 as in version 2.1.
 
-## Prove su un MiSTer vero
+## Tested on a real MiSTer
 
-Prove fatte da rgm su un MiSTer DE10-Nano con lettore USB Pioneer BDR-TD05, uscita HDMI a 1280x720, fino al 20 ottobre 2026; CRT Sony Trinitron via SCART RGB.
+Tests run by rgm on a DE10-Nano MiSTer with a Pioneer BDR-TD05 USB drive, HDMI output at 1280x720, up to 20 October 2026; Sony Trinitron CRT over SCART RGB.
 
-| Prova | Risultato |
+| Test | Result |
 | --- | --- |
-| DVD PAL originale protetto (Star Wars Episodio III) | Fluido. Menu, capitoli, tracce audio, sottotitoli, avanti e indietro veloce funzionanti |
-| DVD con tre tracce audio (inglese 5.1, italiano, commento stereo) | 4289 immagini, 2 saltate. Audio sincronizzato con il labiale; cambio di traccia durante il film senza scatti |
-| Video CD | Perfetti, partono da soli quando si inserisce il disco |
-| Super Video CD (immagine `.bin` + `.cue` dalla SD) | Menu e tutte e tre le voci di prova funzionanti |
-| DVD-R dati con file DivX e MKV | L'elenco dei file si apre da solo, video a tutto schermo |
-| MP4 H.264 720p (anime, 23,976 immagini al secondo) | Fluido, 1,4–2,5% di immagini non mostrate, audio sincronizzato, colori corretti con la conversione nell'FPGA |
-| MKV H.264 1440x810, versione 2.6 | Intero e fluido, audio e video perfetti: 3763 immagini, 44 non mostrate (1,4%; con la 2.5 era il 63,8%) |
-| DVD su CRT (VGA 15 kHz, SCART RGB), versione 2.1 | Immagine centrata e intera, 576i; menu del DVD e film corretti |
-| DivX 576x432 su HDMI 720p e su CRT, versione 2.1 | Intero su tutte e due le uscite (prima della 2.1 era tagliato a destra su HDMI) |
-| Ultimo Main ufficiale (16 ottobre 2026) come `/media/fat/MiSTer`, versione 2.1 | Funziona tutto, nessun problema |
-| DVD PAL protetto su CRT a 576i 50 Hz, versione 2.5 | Fluido: 3709 immagini, 3 saltate; salti tra capitoli senza problemi |
-| Menu del DVD su CRT, versione 2.5 | Menu e scelta dei capitoli fluidi, scritte subito complete |
-| Cambio della traccia audio su CRT, versione 2.5 | Dal 5.1 al commento a 2 canali e ritorno senza scatti |
-| DVD avviato dallo script mediacenter, versione 2.5 | Fluido come con il disco inserito |
-| Ritorno al menu dopo un gioco, su CRT, versione 2.5 | Il CRT mostra subito il menu di MMC |
-| Regola CRT, versione 2.5 | Larghezza, posizioni, altezza, modo e filtro funzionanti; misura 480i 60 Hz negli elenchi e 576i 50 Hz nei DVD PAL |
-| DVD PAL protetto con pubblicità dopo la scelta della lingua (Shrek 2), versione 2.6 | Pubblicità con immagine, audio e sottotitoli; poi menu e film. 1775 immagini, 2 saltate |
-| Gioco PSX con il Main di Physical Disc, poi script mediacenter, versione 2.6 | Lo script rimette il Main di MMC; al secondo avvio il CRT mostra il lettore |
-| Comandi del lettore su CRT con Regola CRT, versione 2.7 | Star Wars e Shrek 2: menu e comandi dentro il bordo rosso, video a 720 punti pieni |
-| DVD PAL in YUV su CRT e HDMI, versione 2.7 | Star Wars Episodio III: 4454 immagini, nessuna saltata; menu, sottotitoli e colori corretti |
-| MP4 H.264 720p a piena risoluzione, versione 2.7 | 1280x720 su HDMI, 480i sul CRT in Auto: 9528 immagini, una sola non mostrata (0,1%); scritte perfette sul CRT |
-| DVD dopo un video 720p, versione 2.7 | Di nuovo a 720x576: 4752 immagini, una saltata |
-| Convivenza con il Main di Physical Disc | DVD e Video CD con MMC; un gioco PSX PAL con LibCrypt (The Legend of Dragoon) parte da solo e funziona con il Main di Physical Disc |
+| Protected original PAL DVD (Star Wars Episode III) | Smooth. Menus, chapters, audio tracks, subtitles, fast forward and rewind work |
+| DVD with three audio tracks (English 5.1, Italian, stereo commentary) | 4289 pictures, 2 skipped. Sound in sync with the lips; changing track during the film without stutter |
+| Video CDs | Perfect, they start by themselves when the disc is inserted |
+| Super Video CD (`.bin` + `.cue` image from the SD card) | Menu and all three test entries work |
+| Data DVD-R with DivX and MKV files | The file list opens by itself, full-screen video |
+| 720p H.264 MP4 (anime, 23.976 pictures per second) | Smooth, 1.4–2.5% of pictures not shown, sound in sync, correct colours with the FPGA conversion |
+| 1440x810 H.264 MKV, version 2.6 | Whole and smooth, sound and picture perfect: 3763 pictures, 44 not shown (1.4%; 63.8% with 2.5) |
+| DVD on a CRT (15 kHz VGA, SCART RGB), version 2.1 | Picture centred and whole, 576i; DVD menu and film correct |
+| 576x432 DivX over HDMI 720p and on a CRT, version 2.1 | Whole on both outputs (before 2.1 it was cut on the right over HDMI) |
+| Latest official Main (16 October 2026) as `/media/fat/MiSTer`, version 2.1 | Everything works, no problems |
+| Protected PAL DVD on CRT at 576i 50 Hz, version 2.5 | Smooth: 3709 pictures, 3 dropped; chapter skips with no problems |
+| DVD menus on CRT, version 2.5 | Menus and chapter selection smooth, text complete at once |
+| Audio track change on CRT, version 2.5 | From 5.1 to the 2-channel commentary and back with no stutter |
+| DVD started from the mediacenter script, version 2.5 | As smooth as with the disc inserted |
+| Back to the menu after a game, on CRT, version 2.5 | The CRT shows the MMC menu at once |
+| CRT Adjust, version 2.5 | Width, positions, height, mode and filter work; measures 480i 60 Hz in lists and 576i 50 Hz with PAL DVDs |
+| Protected PAL DVD with adverts after the language choice (Shrek 2), version 2.6 | Adverts with picture, sound and subtitles; then menu and film. 1775 pictures, 2 dropped |
+| Player controls on a CRT with CRT Adjust, version 2.7 | Star Wars and Shrek 2: menus and controls inside the red border, video a full 720 pixels |
+| PAL DVD in YUV on CRT and HDMI, version 2.7 | Star Wars Episode III: 4454 pictures, none dropped; menus, subtitles and colours correct |
+| 720p H.264 MP4 at full resolution, version 2.7 | 1280x720 on HDMI, 480i on the CRT in Auto: 9528 pictures, only one not shown (0.1%); perfect text on the CRT |
+| DVD after a 720p video, version 2.7 | Back at 720x576: 4752 pictures, one dropped |
+| PSX game with the Physical Disc Main, then the mediacenter script, version 2.6 | The script puts the MMC Main back; on the second start the CRT shows the player |
+| Living alongside the Physical Disc Main | DVDs and Video CDs with MMC; a PAL PSX game with LibCrypt (The Legend of Dragoon) starts by itself and works with the Physical Disc Main |
 
-Le prove della 3.0 (1080p con l'acceleratore) sono nella sezione [Novità della versione 3.0](#novità-della-versione-30).
+The 3.0 tests (1080p with the accelerator) are in [What's new in version 3.0](#whats-new-in-version-30).
 
-Da provare: Super Video CD letto da un disco masterizzato.
+Still to test: Super Video CD read from a burned disc.
 
-## Installazione
+## Installation
 
-### 1. Scarica i file
+### 1. Download the files
 
-Dalla pagina [Releases](../../releases) scarica `MiSTer_MediaCenter.zip` ed estrailo nella cartella principale della SD (`/media/fat`). Le cartelle dello zip sono già organizzate come sulla SD. Lo zip contiene tutto quello che serve a MMC: Main, lettore, script, il file MGL per l'elenco dei core, core del menu, la libreria per i DVD protetti e `MMC_MiSTer_ini.txt` con le righe per `MiSTer.ini`. Il Main di Physical Disc, per i giochi, si scarica dal suo progetto. Aggiornali sempre insieme, perché la conversione dei colori nell'FPGA richiede il Main e il core della stessa versione. Dopo aver copiato il Main o il core riavvia il MiSTer.
+From the [Releases](../../releases) page download `MiSTer_MediaCenter.zip` and extract it to the root of the SD card (`/media/fat`). The folders in the zip already match the SD card layout. The zip holds everything MMC needs: the Main, the player, the script, the MGL file for the core list, the menu core, the library for protected DVDs and `MMC_MiSTer_ini.txt` with the lines for `MiSTer.ini`. The Physical Disc Main, for games, is downloaded from its own project. Always update them together, because the FPGA colour conversion needs the Main and the core of the same version. Restart the MiSTer after copying the Main or the core.
 
-#### Installare o aggiornare con lo script
+#### Installing or updating with the script
 
-`Update_Mister_Media_Center.sh` scarica l'ultima release da GitHub. Su un MiSTer senza MMC installa tutto; se MMC c'è già, sostituisce solo i file cambiati. Va messo in `/media/fat/Scripts` e si lancia dal menu Scripts, senza dover premere niente. Controlla il file scaricato (dimensione, impronta sha256 data da GitHub e test dello zip) e salva i vecchi file in `/media/fat/linux/mmc_backup`. Se cambiano il Main o il core, chiede di riavviare. Non modifica mai `MiSTer.ini` né `mediacenter.ini`; se in `MiSTer.ini` manca `main=MiSTer_MediaCenter` nella sezione `[menu]`, ricorda di copiare le righe di `MMC_MiSTer_ini.txt`. Usa `curl`, `unzip` e i certificati https che ci sono già nel Linux del MiSTer, mai collegamenti non sicuri. Dalla 4.6.1 lo script è nello zip, nella cartella `Scripts`: chi ha già estratto lo zip della 4.6.1 o successiva lo trova nel menu Scripts. Chi non lo ha ancora lo scarica una volta via ssh, oppure lo copia dal computer nella cartella `Scripts` della SD:
+`Update_Mister_Media_Center.sh` downloads the latest release from GitHub. On a MiSTer without MMC it installs everything; if MMC is already there, it replaces only the files that changed. Put it in `/media/fat/Scripts` and start it from the Scripts menu; it needs no button presses. It checks the download (size, the sha256 given by GitHub and a zip test) and saves the old files in `/media/fat/linux/mmc_backup`. If the Main or the core changed, it asks you to restart. It never changes `MiSTer.ini` or `mediacenter.ini`; if `MiSTer.ini` has no `main=MiSTer_MediaCenter` in the `[menu]` section, it reminds you to copy the lines of `MMC_MiSTer_ini.txt`. It uses `curl`, `unzip` and the https certificates already in the MiSTer Linux, never insecure connections. From 4.6.1 the script is in the zip, in the `Scripts` folder: if you extracted the 4.6.1 zip or a later one, you find it in the Scripts menu. If you do not have it yet, download it once over ssh, or copy it from your computer into the `Scripts` folder of the SD card:
 
 ```
-cd /media/fat/Scripts && curl -sSfL --cacert /etc/ssl/certs/cacert.pem -O https://raw.githubusercontent.com/bonna79/MiSTer_MediaCenter/main/Scripts/Update_Mister_Media_Center.sh
+cd /media/fat/Scripts && curl -sSfL --cacert /etc/ssl/certs/cacert.pem -O https://raw.githubusercontent.com/lucasborin9/MiSTer_MediaCenter/main/Scripts/Update_Mister_Media_Center.sh
 ```
 
-**Prima installazione con lo script**, su un MiSTer senza MMC:
+Note: this command and the script download this fork, not the original project (see [About this fork](#about-this-fork)).
 
-1. Metti lo script in `/media/fat/Scripts`, con il comando sopra oppure copiandolo dal computer.
-2. Lancia **Update_Mister_Media_Center** dal menu **Scripts**. Lo script scarica lo zip, lo controlla e copia tutti i file al loro posto; alla fine scrive cosa ha fatto.
-3. Copia le righe di `/media/fat/MMC_MiSTer_ini.txt` in `/media/fat/MiSTer.ini` (vedi il punto 3). Lo script te lo ricorda finché nella sezione `[menu]` manca `main=MiSTer_MediaCenter`.
-4. Riavvia il MiSTer.
+**First install with the script**, on a MiSTer without MMC:
 
-**Aggiornare con lo script:** lancia **Update_Mister_Media_Center** dal menu Scripts quando esce una nuova versione. Se hai già l'ultima, lo script lo dice e non cambia niente. Se sostituisce il Main o il core del menu, alla fine chiede di riavviare il MiSTer. Se qualcosa va storto (niente rete, file scaricato non corretto, SD piena) si ferma prima di cambiare i file e lo scrive sullo schermo. Il registro di quello che ha fatto è in `/tmp/Update_Mister_Media_Center.log` e i file sostituiti restano in `/media/fat/linux/mmc_backup` fino all'aggiornamento successivo.
+1. Put the script in `/media/fat/Scripts`, with the command above or by copying it from your computer.
+2. Start **Update_Mister_Media_Center** from the **Scripts** menu. The script downloads the zip, checks it and copies every file to its place; at the end it prints what it did.
+3. Copy the lines of `/media/fat/MMC_MiSTer_ini.txt` into `/media/fat/MiSTer.ini` (see step 3). The script reminds you as long as the `[menu]` section has no `main=MiSTer_MediaCenter`.
+4. Restart the MiSTer.
 
-#### Aggiornare estraendo lo zip
+**Updating with the script:** start **Update_Mister_Media_Center** from the Scripts menu when a new version is out. If you already have the latest one, the script says so and changes nothing. If it replaces the Main or the menu core, at the end it asks you to restart the MiSTer. If something goes wrong (no network, downloaded file not correct, SD card full) it stops before changing any file and says so on screen. The log of what it did is in `/tmp/Update_Mister_Media_Center.log`, and the replaced files stay in `/media/fat/linux/mmc_backup` until the next update.
 
-**Aggiornare dalla 4.6.2 alla 4.6.3:** con lo script, oppure estrai lo zip della 4.6.3 sopra i file vecchi. Cambia il Main: poi riavvia il MiSTer.
+#### Updating by extracting the zip
 
-**Aggiornare dalla 4.6.1 alla 4.6.2:** con lo script, oppure estrai lo zip della 4.6.2 sopra i file vecchi. Cambia il core del menu: poi riavvia il MiSTer.
+**Updating from 4.6.2 to 4.6.3:** with the script, or extract the 4.6.3 zip over the old files. The Main changes: then restart the MiSTer.
 
-**Aggiornare dalla 4.6 alla 4.6.1:** con lo script, oppure estrai lo zip della 4.6.1 sopra i file vecchi. Poi riavvia il MiSTer.
+**Updating from 4.6.1 to 4.6.2:** with the script, or extract the 4.6.2 zip over the old files. The menu core changes: then restart the MiSTer.
 
-**Aggiornare dalla 4.5 alla 4.6:** estrai lo zip della 4.6 sopra i file vecchi. Il Main e il core sono gli stessi della 4.5. Poi riavvia il MiSTer.
+**Updating from 4.6 to 4.6.1:** with the script, or extract the 4.6.1 zip over the old files. Then restart the MiSTer.
 
-**Aggiornare dalla 4.0 alla 4.5:** estrai lo zip della 4.5 sopra i file vecchi, cancella il vecchio script `/media/fat/Scripts/mediacenter.sh` (ora si chiama `Mister_Media_Center.sh`) e riavvia il MiSTer.
+**Updating from 4.5 to 4.6:** extract the 4.6 zip over the old files. The Main and the core are the same as in 4.5. Then restart the MiSTer.
 
-**Aggiornare dalla 2.8 alla 3.0:** estrai lo zip della 3.0 sopra i file vecchi e riavvia il MiSTer. Servono insieme il lettore `mediacenter` e il core `menu_mediacenter.rbf` della 3.0: l'acceleratore 1080p è nel core, e con un core vecchio il lettore usa il decoder normale come nella 2.8. `MiSTer.ini` e `mediacenter.ini` restano come sono.
+**Updating from 4.0 to 4.5:** extract the 4.5 zip over the old files, delete the old script `/media/fat/Scripts/mediacenter.sh` (it is now called `Mister_Media_Center.sh`) and restart the MiSTer.
 
-La versione più recente si scarica dalla pagina [Actions](../../actions). Apri l'ultima compilazione riuscita (spunta verde) di **Build MiSTer MediaCenter** e scarica `MiSTer_MediaCenter` e `mediacenter_arm`. Il core del menu è nella compilazione **Build MediaCenter menu core**, file `mediacenter_rbf`.
+**Updating from 2.8 to 3.0:** extract the 3.0 zip over the old files and restart the MiSTer. The 3.0 `mediacenter` player and `menu_mediacenter.rbf` core are needed together: the 1080p accelerator is in the core, and with an old core the player uses the normal decoder as in 2.8. `MiSTer.ini` and `mediacenter.ini` stay as they are.
 
-Installa a parte anche il Main di [MiSTer Physical Disc](https://github.com/Anime0t4ku/Main_MiSTer_Physical_Disc/releases), se vuoi giocare con i dischi originali.
+The latest version is on the [Actions](../../actions) page. Open the latest successful run (green tick) of **Build MiSTer MediaCenter** and download `MiSTer_MediaCenter` and `mediacenter_arm`. The menu core is in the **Build MediaCenter menu core** run, file `mediacenter_rbf`.
 
-### 2. Controlla dove sono i file
+Also install the [MiSTer Physical Disc](https://github.com/Anime0t4ku/Main_MiSTer_Physical_Disc/releases) Main separately if you want to play original game discs.
 
-| File | Posizione sulla SD |
+### 2. Check where the files are
+
+| File | Location on the SD card |
 | --- | --- |
 | `MiSTer_MediaCenter` | `/media/fat/MiSTer_MediaCenter` |
 | `mediacenter` | `/media/fat/linux/mediacenter` |
@@ -685,15 +702,16 @@ Installa a parte anche il Main di [MiSTer Physical Disc](https://github.com/Anim
 | `Update_Mister_Media_Center.sh` | `/media/fat/Scripts/Update_Mister_Media_Center.sh` |
 | `Mister_Media_Center.mgl` | `/media/fat/_Utility/Mister_Media_Center.mgl` |
 | `menu_mediacenter.rbf` | `/media/fat/linux/menu_mediacenter.rbf` |
-| `MiSTer_Physical-CD` (Main di Physical Disc) | `/media/fat/MiSTer_Physical-CD` |
+| `menu_mediacenter_yc.rbf` (optional, S-Video/composite CRTs: see [About this fork](#about-this-fork)) | `/media/fat/linux/menu_mediacenter_yc.rbf` |
+| `MiSTer_Physical-CD` (Physical Disc Main) | `/media/fat/MiSTer_Physical-CD` |
 
-Il Main originale (`/media/fat/MiSTer`) non viene toccato.
+The original Main (`/media/fat/MiSTer`) is left untouched.
 
-Per i DVD protetti serve la libreria `libdvdcss.so.2` nella cartella `/media/fat/dvdcss/`. Lo zip la contiene già: è la [libdvdcss di VideoLAN](https://www.videolan.org/developers/libdvdcss.html) (licenza GPL) per ARM, la stessa provata sul MiSTer con i DVD protetti. È la stessa posizione usata da [MiSTer_DVD](https://github.com/owenb321/MiSTer_DVD) e dal suo script `install_dvdcss`. In alcuni paesi la legge vieta di aggirare la protezione dei DVD: verifica le regole del tuo paese. Senza questo file si leggono solo i DVD non protetti.
+Protected DVDs need the `libdvdcss.so.2` library in `/media/fat/dvdcss/`. The zip already includes it: it is [VideoLAN's libdvdcss](https://www.videolan.org/developers/libdvdcss.html) (GPL licence) for ARM, the same one tested on the MiSTer with protected DVDs. This is the same location used by [MiSTer_DVD](https://github.com/owenb321/MiSTer_DVD) and its `install_dvdcss` script. In some countries the law forbids circumventing DVD copy protection: check the rules where you live. Without this file only unprotected DVDs play.
 
-### 3. Modifica `/media/fat/MiSTer.ini`
+### 3. Edit `/media/fat/MiSTer.ini`
 
-Aggiungi queste righe, oppure correggile se ci sono già:
+Add these lines, or correct them if they are already there:
 
 ```ini
 [menu]
@@ -704,129 +722,129 @@ PHYSICAL_DISC_BOOT=1
 main=MiSTer_Physical-CD
 ```
 
-> ⚠️ **Non mettere `main=MiSTer_MediaCenter` nella sezione `[MiSTer]` in cima al file: va solo in `[menu]`.**
+> ⚠️ **Do not put `main=MiSTer_MediaCenter` in the `[MiSTer]` section at the top of the file: it goes only in `[menu]`.**
 
-- **`[menu]`** fa usare MiSTer MediaCenter nel menu del MiSTer, che è dove vengono riconosciuti i dischi.
-- **`[A0CD-*]`** fa usare il Main di Physical Disc dentro i core di `_Physical Disc Cores` (PSX, Saturn, Mega CD…). Senza questa riga i giochi partono ma il disco non viene letto, e sullo schermo compare un avviso. Se il file del Main di Physical Disc nella SD ha un altro nome, scrivi quello.
-- **Ogni sezione accetta una sola riga `main=`:** se ce ne sono due, vale solo l'ultima. Non mettere tutti e due i Main nella stessa sezione.
-- **`PHYSICAL_DISC_BOOT=1`** è facoltativo: all'accensione fa partire il disco che è già nel lettore, come una console accesa con il disco dentro.
-- Le opzioni del Main di Physical Disc, come `MEGACD_SUBCODE_LOG` e `MEGACD_CDDA_PACED`, vanno nella sezione `[A0CD-*]`.
-- Per l'HDMI e il CRT non servono righe in `[menu]`: vedi [Uscita video](#uscita-video-hdmi-e-crt-a-15-khz) per le impostazioni generali.
+- **`[menu]`** uses MiSTer MediaCenter in the MiSTer menu, which is where discs are recognized.
+- **`[A0CD-*]`** uses the Physical Disc Main inside the `_Physical Disc Cores` (PSX, Saturn, Mega CD…). Without this line games start but the disc is not read, and a notice appears on screen. If the Physical Disc Main file on your SD card has another name, use that.
+- **Each section takes a single `main=` line:** if there are two, only the last one counts. Do not put both Mains in the same section.
+- **`PHYSICAL_DISC_BOOT=1`** is optional: at power-on it starts the disc already in the drive, like a console switched on with a disc inside.
+- Physical Disc Main options, such as `MEGACD_SUBCODE_LOG` and `MEGACD_CDDA_PACED`, go in the `[A0CD-*]` section.
+- HDMI and CRT need no lines in `[menu]`: see [Video output](#video-output-hdmi-and-15-khz-crt) for the general settings.
 
-Altre impostazioni facoltative, nella sezione `[menu]`:
+Other optional settings, in the `[menu]` section:
 
-| Impostazione | Valori | Effetto |
+| Setting | Values | Effect |
 | --- | --- | --- |
-| `DVD=` | `MEDIACENTER`, `HYBRID`, `FPGA` | Sceglie cosa apre i DVD-Video. Se manca, usa `mediacenter`; se `mediacenter` non è installato, apre il core [MiSTer_DVD](https://github.com/owenb321/MiSTer_DVD) |
-| `AUDIOCD=` | `MEDIACENTER`, `PSX`, `A0CD-Saturn`, `A0CD-MegaCD`, `MISTERHIFI`, … | Sceglie il programma o il core per i CD audio. Se manca, usa `mediacenter`; se `mediacenter` non è installato, il core PSX. Con `A0CD-MegaCD` i CD+G del karaoke si vedono sul Mega CD |
-| `PHYSICAL_DISC_MGL=` | `0`, `1` | Con `0` il riconoscimento automatico dei dischi è spento |
+| `DVD=` | `MEDIACENTER`, `HYBRID`, `FPGA` | Chooses what opens DVD-Video. When missing, `mediacenter` is used; if `mediacenter` is not installed, the [MiSTer_DVD](https://github.com/owenb321/MiSTer_DVD) core opens |
+| `AUDIOCD=` | `MEDIACENTER`, `PSX`, `A0CD-Saturn`, `A0CD-MegaCD`, `MISTERHIFI`, … | Chooses the program or core for audio CDs. When missing, `mediacenter` is used; if `mediacenter` is not installed, the PSX core. With `A0CD-MegaCD`, CD+G karaoke discs show on the Mega CD |
+| `PHYSICAL_DISC_MGL=` | `0`, `1` | `0` turns automatic disc detection off |
 
-Dopo le modifiche riavvia il MiSTer.
+Restart the MiSTer after the changes.
 
-### 4. Impostazioni del lettore (facoltative)
+### 4. Player settings (optional)
 
-Il lettore legge le sue impostazioni dal file di testo `/media/fat/linux/mediacenter.ini`, una per riga. Il file non serve: crealo solo se vuoi cambiare qualcosa. Le impostazioni più comuni (lingua, ritardo audio, interlacciato) si scelgono anche dalla pagina **Impostazioni** nell'elenco delle sorgenti, che scrive il file da sola.
+The player reads its settings from the text file `/media/fat/linux/mediacenter.ini`, one per line. The file is not needed: create it only if you want to change something. The most common settings (language, audio delay, interlaced) can also be chosen from the **Settings** page in the list of sources, which writes the file by itself.
 
 ```ini
-# sposta l'audio di 50 millisecondi più tardi
+# move the sound 50 milliseconds later
 MC_AV_OFFSET=0.05
 ```
 
-Con un CRT collegato consigliamo questa configurazione: `MC_FIELDS=1` lascia i DVD interlacciati come sono, e le righe `MC_CRT_` le scrive da sola la schermata Regola CRT (questi sono i valori di rgm, ognuno avrà i suoi).
+With a CRT connected we recommend this setup: `MC_FIELDS=1` leaves interlaced DVDs as they are, and the CRT Adjust screen writes the `MC_CRT_` lines by itself (these are rgm's values, everyone will have their own).
 
 ```ini
-# DVD interlacciati: semiquadri intatti sul CRT, fusi dallo scaler sull'HDMI
+# interlaced DVDs: whole fields on the CRT, blended by the scaler on HDMI
 MC_FIELDS=1
-# scritte da Regola CRT (nessuna riga MC_CRT_MODE = modo Auto)
+# written by CRT Adjust (no MC_CRT_MODE line = Auto mode)
 MC_CRT_HSIZE=-3
 MC_CRT_HPOS=-1
 MC_CRT_VSIZE=-8
 MC_CRT_VPOS=2
 ```
 
-| Impostazione | Effetto |
+| Setting | Effect |
 | --- | --- |
-| `MC_AV_OFFSET=0.05` | Sposta l'audio più tardi (valore positivo) o più presto (negativo), in secondi. Serve con i televisori che ritardano l'immagine |
-| `MC_CRT_HSIZE`, `MC_CRT_HPOS`, `MC_CRT_VSIZE`, `MC_CRT_VPOS`, `MC_CRT_MODE`, `MC_CRT_FILTER`, `MC_CRT_ASPECT`, `MC_CRT_PANSCAN` | Le regolazioni di [Regola CRT](#regola-crt-geometria), scritte dalla schermata stessa |
-| `MC_FIELDS=1` | DVD e video interlacciati: il lettore non fonde i due semiquadri. Il CRT li riceve intatti, come da un vero lettore DVD (più nitido e più fluido nel movimento); sull'HDMI li fonde lo scaler del Main, senza pettini. Consigliato con il CRT. Senza questa riga il lettore fonde le righe per tutte e due le uscite |
-| `MC_NOYUV=1` | Fa convertire i colori all'ARM invece che all'FPGA |
-| `MC_NOACC=1` | Spegne l'acceleratore H.264: i video 720p, 810p e 1080p li decodifica l'ARM (per il 1080p come nella 2.8) |
-| `MC_NOBOOTWAIT=1` | Subito dopo l'accensione il video parte senza aspettare la fine dell'avvio della MiSTer |
-| `MC_NOPRIO=1` | Il video non ha la precedenza sugli altri programmi |
-| `MC_NOPAUSE=1` | MiSTer Remote non viene messo in pausa durante il video |
-| `MC_VCD_OLD=1` | Video CD da disco con il vecchio lettore Video CD, come nella 2.8 (sul CRT con le bande ai lati) |
-| `MC_NOZC=1` | Video 1080p senza acceleratore: l'immagine la copia l'ARM invece del core del menu (zero-copy spento) |
-| `MC_MENU_HD=1` | Elenchi a 1280x720 come nella versione 2.1, invece che disegnati per il CRT |
-| `MC_DIAG=0` | Spegne le righe di diagnosi `mediacenter: diag` nel log |
-| `MC_SPLASH=0` | Spegne l'immagine di MMC all'avvio dallo script o dal file MGL |
-| `MC_LANG=en` | Scritte di MMC in inglese; `es` spagnolo, `fr` francese, `de` tedesco (dalla 4.6.1), `ja` giapponese, `zh` cinese semplificato (dalla 4.6.3) |
-| `MC_AUDIO_LANG=en` | Lingua audio preferita per DVD e file: `it`, `en`, `fr`, `de`, `es`, `ja` |
-| `MC_SUB_LANG=it` | Lingua dei sottotitoli preferita per DVD e file (stessi codici), `off` per spegnerli |
-| `MC_JELLYFIN=http://192.168.0.10:8096` | Indirizzo del server Jellyfin, se MMC non lo trova da solo. `MC_JELLYFIN=0` toglie la voce Jellyfin |
-| `MC_JELLYFIN_USER=nome`, `MC_JELLYFIN_PASS=password` | Accesso a Jellyfin con utente e password invece del codice Quick Connect |
+| `MC_AV_OFFSET=0.05` | Moves the sound later (positive value) or earlier (negative), in seconds. Useful with TVs that delay the picture |
+| `MC_CRT_HSIZE`, `MC_CRT_HPOS`, `MC_CRT_VSIZE`, `MC_CRT_VPOS`, `MC_CRT_MODE`, `MC_CRT_FILTER`, `MC_CRT_ASPECT`, `MC_CRT_PANSCAN` | The [CRT Adjust](#crt-adjust-geometry) settings, written by its screen |
+| `MC_FIELDS=1` | Interlaced DVDs and videos: the player does not blend the two fields. The CRT gets them whole, as from a real DVD player (sharper and smoother in motion); on HDMI the Main's scaler blends them, with no combing. Recommended with a CRT. Without this line the player blends the lines for both outputs |
+| `MC_NOYUV=1` | Has the ARM convert the colours instead of the FPGA |
+| `MC_NOACC=1` | Turns off the H.264 accelerator: 720p, 810p and 1080p videos are decoded by the ARM (1080p as in 2.8) |
+| `MC_NOBOOTWAIT=1` | Right after power-on the video starts without waiting for the MiSTer's start-up to end |
+| `MC_NOPRIO=1` | The video does not come before the other programs |
+| `MC_NOPAUSE=1` | MiSTer Remote is not paused during the video |
+| `MC_VCD_OLD=1` | Video CDs from the drive with the old Video CD player, as in 2.8 (side bars on the CRT) |
+| `MC_NOZC=1` | 1080p videos without the accelerator: the ARM copies the picture instead of the menu core (zero-copy off) |
+| `MC_MENU_HD=1` | Lists at 1280x720 as in version 2.1, instead of drawn for the CRT |
+| `MC_DIAG=0` | Turns off the `mediacenter: diag` diagnosis lines in the log |
+| `MC_SPLASH=0` | Turns off the MMC picture when MMC starts from the script or the MGL file |
+| `MC_LANG=it` | Language of MMC's text. Without this line: English. `it` Italian, `es` Spanish, `fr` French, `de` German, `ja` Japanese, `zh` Simplified Chinese, `pt` Brazilian Portuguese |
+| `MC_AUDIO_LANG=en` | Preferred audio language for DVDs and files: `it`, `en`, `fr`, `de`, `es`, `ja`, `pt`. Without this line DVDs use English, when the disc has it |
+| `MC_SUB_LANG=en` | Preferred subtitle language for DVDs and files (same codes), `off` to turn them off |
+| `MC_JELLYFIN=http://192.168.0.10:8096` | Jellyfin server address, when MMC does not find it by itself. `MC_JELLYFIN=0` removes the Jellyfin entry |
+| `MC_JELLYFIN_USER=name`, `MC_JELLYFIN_PASS=password` | Sign in to Jellyfin with user and password instead of the Quick Connect code |
 
-Le stesse impostazioni si possono dare anche come variabili d'ambiente, come quelle per i test qui sotto.
+The same settings can also be given as environment variables, like the test variables below.
 
-## Comandi
+## Controls
 
-Si usa il controller, con i tasti del menu del MiSTer.
+Use the controller, with the MiSTer menu buttons.
 
-| Tasto | Nell'elenco dei file | Durante la riproduzione |
+| Button | In the file list | During playback |
 | --- | --- | --- |
-| A | Apre | Cambia i sottotitoli (DVD e file) |
-| B | Torna indietro | Stop; nei Super Video CD torna al primo menu |
-| Start | | Play; mentre il film va apre il riquadro con Formato, Ritardo audio e Interlacciato |
-| Select | | Pausa |
-| ◄ ► | Pagina precedente/successiva | Capitolo precedente/successivo; senza capitoli salta di 60 secondi; nella musica cambia brano |
-| ▲ ▼ | Su e giù | Cambia traccia audio, oppure il canale (stereo, sinistro, destro) |
-| L / R | | Indietro / avanti veloce |
-| Y | | DVD, Video CD e Super Video CD: menu del disco |
-| X | Esce | Esce (conferma con A) |
+| A | Opens | Changes subtitles (DVD and files) |
+| B | Goes back | Stop; on Super Video CDs goes back to the first menu |
+| Start | | Play; while the film plays opens the box with Format, Audio delay and Interlaced |
+| Select | | Pause |
+| ◄ ► | Previous/next page | Previous/next chapter; without chapters jumps 60 seconds; in music changes track |
+| ▲ ▼ | Up and down | Changes audio track, or the channel (stereo, left, right) |
+| L / R | | Rewind / fast forward |
+| Y | | DVD, Video CD and Super Video CD: disc menu |
+| X | Exits | Exits (confirm with A) |
 
-Nel menu di un DVD la croce sceglie il pulsante, **A** o **Start** lo conferma e **Y** torna al film. Nel menu di un Video CD o di un Super Video CD le frecce ▲▼ scelgono la voce, **A** la avvia e **Start** apre quella predefinita.
+In a DVD menu the D-pad picks the button, **A** or **Start** confirms it and **Y** returns to the film. In a Video CD or Super Video CD menu ▲▼ pick the entry, **A** starts it and **Start** opens the default one.
 
-## Copia dei dischi su CD-R
+## Copying discs to CD-R
 
-Copiare i giochi in file CHD e riscriverli su CD-R, mantenendo il subcanale Q e la protezione LibCrypt della PSX, non è compito di MMC. Se ne occupa [MiSTer-Disc-Tools](https://github.com/bonna79/MiSTer-Disc-Tools), un programma separato che si installa a parte. I CHD con il subcanale si giocano con il Main di Physical Disc.
+Dumping games to CHD files and writing them back to CD-R, keeping the Q subchannel and the PSX LibCrypt protection, is not MMC's job. [MiSTer-Disc-Tools](https://github.com/bonna79/MiSTer-Disc-Tools) does it: it is a separate program, installed on its own. CHD images with subchannel are played with the Physical Disc Main.
 
-## Segnalare un problema
+## Reporting a problem
 
-I vostri commenti sono molto preziosi: provate MMC con i vostri dischi e televisori e scrivetemi, anche quando funziona tutto. In caso di problemi mandatemi i log.
+Your feedback is very valuable: try MMC with your discs and TVs and write to me, even when everything works. If there are problems, send me the logs.
 
-Apri una segnalazione nella pagina [Issues](../../issues) e allega:
+Open a report on the [Issues](../../issues) page and attach:
 
-1. cosa hai fatto e cosa è successo: disco o file, titolo, regione (PAL o NTSC);
-2. **foto o video dello schermo**, che aiutano molto a capire il problema;
-3. i file `/tmp/mediacenter.log`, `/tmp/mediacenter_main.log` e `/tmp/mediacenter_crt`, da copiare prima di spegnere il MiSTer, perché la cartella `/tmp` si svuota a ogni riavvio;
-4. il tipo di uscita video (HDMI o VGA a 15 kHz) e le righe di `MiSTer.ini` che hai cambiato.
+1. what you did and what happened: disc or file, title, region (PAL or NTSC);
+2. **photos or a video of the screen**, which help a lot;
+3. the `/tmp/mediacenter.log`, `/tmp/mediacenter_main.log` and `/tmp/mediacenter_crt` files, copied before switching the MiSTer off, because `/tmp` is cleared at every restart;
+4. the video output (HDMI or 15 kHz VGA) and the `MiSTer.ini` lines you changed.
 
-## Per chi sviluppa
+## For developers
 
-### Variabili per i test
+### Test variables
 
-| Variabile | Effetto |
+| Variable | Effect |
 | --- | --- |
-| `MC_ARMSCALE=1` | Ingrandisce l'immagine con l'ARM invece che con lo scaler dell'FPGA |
-| `MC_NOVSYNC=1` | Disegna senza aspettare la sincronia verticale |
-| `MC_SLOWDRAW=1` | Disegna le immagini con il vecchio metodo, riga per riga |
-| `MC_DEBUG=1` | Scrive nel log gli eventi della navigazione nei DVD |
-| `MC_FULLQUALITY=1` | Disattiva la modalità leggera dei video H.264/HEVC in alta definizione (deblocking spento, oltre le 720 righe metà delle righe ingrandite dallo scaler FPGA e, sopra i 30 fps, solo le immagini di riferimento) |
-| `MC_ACC_RING=so` | Acceleratore: l'anello dei comandi in una zona fissa della memoria invece che nelle pagine del lettore (per confrontare i tempi) |
-| `MC_NODEBLOCK=1` | Acceleratore: l'FPGA non fa il filtro anti-blocchi, come nella 3.0 (per i confronti) |
-| `MC_NOCABAC=1` | Acceleratore: il CABAC lo legge l'ARM come nella 3.6, invece dell'FPGA (per i confronti) |
-| `MC_NOCOREOSD=1` | Acceleratore: i comandi del lettore sopra l'immagine li mescola l'ARM invece del core (per i confronti) |
-| `MC_ACC_COPY=1` | Acceleratore: ogni immagine viene copiata nell'anello dei comandi, come prima, invece di essere scritta direttamente (per confrontare i tempi) |
-| `MC_TEST=...` | Prova senza schermo né controller: tasti simulati e immagini salvate in `/tmp/mc_<secondi>.ppm`. Con un file `.cue` riproduce un'immagine di Super Video CD come se fosse nel lettore |
+| `MC_ARMSCALE=1` | Scales the picture on the ARM instead of the FPGA scaler |
+| `MC_NOVSYNC=1` | Draws without waiting for vertical sync |
+| `MC_SLOWDRAW=1` | Draws pictures the old way, line by line |
+| `MC_DEBUG=1` | Logs DVD navigation events |
+| `MC_FULLQUALITY=1` | Turns off the light mode for high-definition H.264/HEVC video (no deblocking, above 720 lines half of the lines enlarged by the FPGA scaler and, above 30 fps, only reference pictures) |
+| `MC_ACC_RING=so` | Accelerator: the command ring in a fixed memory area instead of the player's pages (to compare times) |
+| `MC_NODEBLOCK=1` | Accelerator: the FPGA does not run the deblocking filter, as in 3.0 (for comparisons) |
+| `MC_NOCABAC=1` | Accelerator: the ARM reads CABAC as in 3.6, instead of the FPGA (for comparisons) |
+| `MC_NOCOREOSD=1` | Accelerator: the ARM blends the player's controls over the picture instead of the core (for comparisons) |
+| `MC_ACC_COPY=1` | Accelerator: every picture is copied into the command ring, as before, instead of being written straight into it (to compare times) |
+| `MC_TEST=...` | Runs without screen or controller: simulated keys, pictures saved to `/tmp/mc_<seconds>.ppm`. With a `.cue` file it plays a Super Video CD image as if it were in the drive |
 
-Per misurare la velocità di decodifica usa `/media/fat/linux/mediacenter --bench <file>` oppure `--bench /dev/sr0`. Analizza al massimo il primo minuto del file (Ctrl+C lo ferma prima). Se il risultato supera il 100% del tempo reale, il file si può riprodurre.
+To measure decoding speed use `/media/fat/linux/mediacenter --bench <file>` or `--bench /dev/sr0`. It analyzes at most the first minute of the file (Ctrl+C stops it earlier). If the result is above 100% of real time, the file can be played.
 
-Durante la riproduzione `mediacenter` imposta il framebuffer di Linux alla dimensione dell'immagine con il comando `fb_cmd3`, che esiste solo in questo Main. Lo scaler poi lo allarga allo schermo con le proporzioni corrette. Le immagini più larghe dello schermo vengono ristrette dall'ARM, perché lo scaler sa solo ingrandire. Con un altro Main l'immagine viene ingrandita dall'ARM.
+During playback `mediacenter` sets the Linux framebuffer to the picture size with the `fb_cmd3` command, which only exists in this Main. The scaler then enlarges it to the screen with the right shape. Pictures wider than the screen are narrowed on the ARM, because the scaler can only enlarge. With another Main the picture is scaled on the ARM.
 
-### Compilazione
+### Building
 
-Il workflow `.github/workflows/build.yml` compila il Main e il lettore a ogni push con GCC ARM 10.2 (`arm-none-linux-gnueabihf`). Un commit con `[release]` nel messaggio, oppure un tag `v*`, pubblica una release con lo zip; il numero di versione è nel file `VERSION`. Il workflow `.github/workflows/fpga.yml` compila il core del menu (`fpga/menu`) con Quartus 17.0.
+The `.github/workflows/build.yml` workflow builds the Main and the player on every push with ARM GCC 10.2 (`arm-none-linux-gnueabihf`). A commit with `[release]` in its message, or a `v*` tag, publishes a release with the zip; the version number is in the `VERSION` file. The `.github/workflows/fpga.yml` workflow builds the menu core (`fpga/menu`) with Quartus 17.0. The Y/C variant is the `menu_yc` revision of the same project (`fpga/menu/menu_yc.qsf`, `quartus_sh --flow compile menu -c menu_yc`); `.github/workflows/fpga_yc.yml` builds it with 16 fitter seeds to pick one that meets timing.
 
-In locale `make` compila il Main. `mediacenter` richiede FFmpeg 6.1.2, libdvdread 6.1.3, libdvdnav 6.1.1 e libxmp 4.6.3, compilati in statico per l'ARM:
+Locally, `make` builds the Main. `mediacenter` needs FFmpeg 6.1.2, libdvdread 6.1.3, libdvdnav 6.1.1 and libxmp 4.6.3, built statically for the ARM:
 
 ```sh
 git clone --depth 1 -b n6.1.2 https://github.com/FFmpeg/FFmpeg.git ffmpeg-src
@@ -839,13 +857,13 @@ tools/mediacenter/build_libxmp.sh libxmp-4.6.3 xmp-arm
 make mediacenter FFMPEG=$PWD/ffmpeg-arm DVDNAV=$PWD/dvdnav-arm XMP=$PWD/xmp-arm
 ```
 
-## Ringraziamenti
+## Thanks
 
-- **Umberto Parisi** (rmonic79) dei **Beceri Videoludici**: la funzione Regola CRT è stata possibile grazie al suo lavoro su [MiSTer CRT Adjust](https://github.com/rmonic79/MiSTer-CRT-Adjust). Lo ringrazio e vi consiglio di seguire il loro canale YouTube: [I Beceri Videoludici](https://youtube.com/@rmonic79_ibecerivideoludici).
-- **Max Riptide**, per le numerose prove fatte e i suggerimenti.
-- **mad4gith**, per le idee suggerite per migliorare MMC.
-- **FDA**, per il supporto tecnico e l'aiuto a chiudere il seme 12 del core FPGA.
+- **Umberto Parisi** (rmonic79) of **Beceri Videoludici**: CRT Adjust was made possible by his work on [MiSTer CRT Adjust](https://github.com/rmonic79/MiSTer-CRT-Adjust). Thanks to him, and I recommend following their YouTube channel: [I Beceri Videoludici](https://youtube.com/@rmonic79_ibecerivideoludici).
+- **Max Riptide**, for the many tests and suggestions.
+- **mad4gith**, for the ideas suggested to improve MMC.
+- **FDA**, for the technical support and the help in closing timing on seed 12 of the FPGA core.
 
-## Provenienza e licenza
+## Origin and license
 
-MiSTer MediaCenter deriva da [Main_MiSTer](https://github.com/MiSTer-devel/Main_MiSTer), dal core del menu del MiSTer e dal supporto ai dischi fisici di Physical Disc di Anime0t4ku. Usa FFmpeg, libdvdread, libdvdnav e libxmp. I caratteri giapponesi e cinesi dei menu sono disegnati dal carattere Noto Sans CJK (SIL Open Font License 1.1). È distribuito con licenza GPL-3.0, come i progetti da cui deriva: vedi [LICENSE](LICENSE) e [NOTICE](NOTICE).
+MiSTer MediaCenter derives from [Main_MiSTer](https://github.com/MiSTer-devel/Main_MiSTer), the MiSTer menu core and Anime0t4ku's Physical Disc support for physical discs. It uses FFmpeg, libdvdread, libdvdnav and libxmp. The Japanese and Chinese characters of the menus are drawn from the Noto Sans CJK font (SIL Open Font License 1.1). It is distributed under the GPL-3.0 license, like the projects it derives from: see [LICENSE](LICENSE) and [NOTICE](NOTICE).

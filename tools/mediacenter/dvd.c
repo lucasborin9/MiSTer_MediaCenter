@@ -19,7 +19,7 @@
 #pragma GCC diagnostic pop
 
 #define DVDCSS_PATH "/media/fat/dvdcss/libdvdcss.so.2"
-#define DVD_LANG "it"
+#define DVD_LANG "en" // audio, menus and subtitles when Impostazioni names none
 #define DVD_MAX_SUBS 8
 #define DVD_FF_SPEED 10.0
 #define DVD_VQ 30          // pictures decoded ahead (1.2 s at 25 fps)
@@ -1242,7 +1242,7 @@ static int dvd_open(const char *device)
 		return -1;
 	}
 	dvdnav_set_readahead_flag(dvd.nav, 1);
-	// languages: Italian, or those chosen in Impostazioni (MC_AUDIO_LANG
+	// languages: English, or those chosen in Impostazioni (MC_AUDIO_LANG
 	// also for the menus, MC_SUB_LANG=off: subtitles off, forced ones aside)
 	const char *alang = getenv("MC_AUDIO_LANG"), *slang = getenv("MC_SUB_LANG");
 	if (!alang || strlen(alang) != 2) alang = DVD_LANG;

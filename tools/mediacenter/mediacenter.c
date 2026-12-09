@@ -360,12 +360,13 @@ static void vq_clear(void)
 }
 
 // Whether a language tag (ita, it, ger...) is the language with the two
-// letter code want (it, en, fr, de, es, ja: those of Impostazioni).
+// letter code want (it, en, fr, de, es, ja, pt: those of Impostazioni).
 static int lang_is(const char *tag, const char *want)
 {
 	static const char *const alias[][3] = {
 		{ "it", "ita", NULL }, { "en", "eng", NULL }, { "fr", "fra", "fre" },
 		{ "de", "deu", "ger" }, { "es", "spa", NULL }, { "ja", "jpn", NULL },
+		{ "pt", "por", NULL },
 	};
 	if (!strcasecmp(tag, want)) return 1;
 	for (unsigned i = 0; i < sizeof(alias) / sizeof(alias[0]); i++)
@@ -4827,11 +4828,11 @@ static const char *const set_keys[SET_CRT] = { "MC_LANG", "MC_AUDIO_LANG", "MC_S
 static const char *const set_labels[SET_ITEMS] = { "Lingua menu", "Lingua audio", "Sottotitoli", "Ritardo audio", "Interlacciato",
 	"Regola CRT (dimensioni e posizione)" };
 // languages of the audio and of the subtitles (DVD and files): the first is "as before"
-// (the file's own choice, Italian on DVD); the subtitles also have "off"
-static const char *const set_lang_codes[] = { "", "it", "en", "fr", "de", "es", "ja" };
-static const char *const set_lang_names[] = { "Predefinita", "Italiano", "Inglese", "Francese", "Tedesco", "Spagnolo", "Giapponese" };
+// (the file's own choice, English on DVD); the subtitles also have "off"
+static const char *const set_lang_codes[] = { "", "it", "en", "fr", "de", "es", "ja", "pt" };
+static const char *const set_lang_names[] = { "Predefinita", "Italiano", "Inglese", "Francese", "Tedesco", "Spagnolo", "Giapponese", "Portoghese" };
 // the menu languages, each in its own language (lang_codes order)
-static const char *const lang_names[LANG_COUNT] = { "Italiano", "English", "Espa\361ol", "Fran\347ais", "Deutsch", "日本語", "简体中文" };
+static const char *const lang_names[LANG_COUNT] = { "Italiano", "English", "Espa\361ol", "Fran\347ais", "Deutsch", "日本語", "简体中文", "Portugu\352s" };
 #define SET_LANGS ((int)(sizeof(set_lang_codes) / sizeof(set_lang_codes[0])))
 #define SET_AVOFF_MAX 100 // tens of milliseconds
 static int set_val[SET_CRT];
@@ -4867,7 +4868,9 @@ static void set_text(int i, char *buf, size_t len)
 {
 	int v = set_val[i];
 	buf[0] = 0;
-	if (i == SET_UILANG && v) snprintf(buf, len, "%s", lang_codes[v]);
+	// the default language (English) leaves the line out; any other, Italian
+	// included, is written (without the line the menu is in English)
+	if (i == SET_UILANG && v != LANG_DEFAULT) snprintf(buf, len, "%s", lang_codes[v]);
 	if (i == SET_ALANG && v) snprintf(buf, len, "%s", set_lang_codes[v]);
 	if (i == SET_SLANG && v) snprintf(buf, len, "%s", v == 1 ? "off" : set_lang_codes[v - 1]);
 	if (i == SET_AVOFF && v) snprintf(buf, len, "%.2f", v / 100.0);

@@ -31,8 +31,15 @@ if [ -x "$OURS" ] && [ "/media/fat/$INI_MAIN" = "$OURS" ]; then
     [ "$exe" = "$OURS" ] && break
     pid=${p#/proc/}
     echo "$(date +%s) script: menu run by $exe (pid $pid), not by $OURS: starting $OURS" >>/tmp/mediacenter_main.log
-    echo "Il menu e' gestito da $exe."
-    echo "Riavvio il Main di MiSTer MediaCenter: poi lancia di nuovo lo script."
+    # messages in the player's language (MC_LANG): English, Italian or Portuguese
+    case "$(sed -n 's/^[[:space:]]*MC_LANG[[:space:]]*=[[:space:]]*\([A-Za-z][A-Za-z]\).*/\1/p' /media/fat/linux/mediacenter.ini 2>/dev/null | tail -n 1 | tr 'A-Z' 'a-z')" in
+      it) echo "Il menu e' gestito da $exe."
+          echo "Riavvio il Main di MiSTer MediaCenter: poi lancia di nuovo lo script." ;;
+      pt) echo "O menu esta sendo controlado por $exe."
+          echo "Reiniciando o Main do MiSTer MediaCenter: depois rode o script de novo." ;;
+      *)  echo "The menu is run by $exe."
+          echo "Restarting the MiSTer MediaCenter Main: then start the script again." ;;
+    esac
     RESTART="sleep 1; kill $pid; sleep 1; kill -9 $pid 2>/dev/null; cd /media/fat; exec $OURS menu.rbf"
     if command -v setsid >/dev/null 2>&1; then
       setsid sh -c "$RESTART" </dev/null >/dev/null 2>&1 &
