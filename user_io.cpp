@@ -1495,6 +1495,31 @@ int menu_is_mediacenter()
 	}
 }
 
+// The Y/C variant of the MediaCenter menu core ("MCYS" in its version string).
+int menu_is_mediacenter_yc()
+{
+	for (int i = 0;; i++)
+	{
+		char *p = user_io_get_confstr(i);
+		if (!p) return 0;
+		if (p[0] == 'V' && strstr(p, ",vMCYS")) return 1;
+	}
+}
+
+// The two variants of the menu core can't be one: the FPGA has no room for
+// the accelerator and the Y/C encoder together with everything else. The
+// Y/C one is chosen by vga_mode=svideo/cvbs, if it is installed; else the
+// RGB one (which then has no S-Video/composite).
+const char *mediacenter_menu_rbf()
+{
+	int want_yc = (cfg.vga_mode_int == 2 || cfg.vga_mode_int == 3);
+	if (want_yc && !access(MEDIACENTER_MENU_YC_RBF, R_OK)) return MEDIACENTER_MENU_YC_RBF;
+	if (!access(MEDIACENTER_MENU_RBF, R_OK)) return MEDIACENTER_MENU_RBF;
+	// only the Y/C one installed: it does RGB too
+	if (!access(MEDIACENTER_MENU_YC_RBF, R_OK)) return MEDIACENTER_MENU_YC_RBF;
+	return NULL;
+}
+
 // The MediaCenter menu core converts a YUV 4:2:2 frame buffer to RGB
 // ("MCY" in its version string).
 int user_io_menu_yuv()
@@ -1681,18 +1706,24 @@ void user_io_init(const char *path, const char *xml)
 				// one is found. The file is there only between that load and
 				// the start of the new menu: if the new menu is still not
 				// ours, the load is not tried again (no endless loop).
-				int mmc = menu_is_mediacenter();
+				// The variant (RGB or Y/C) must also be the one MiSTer.ini asks
+				// for: else the right one is loaded, with the same single try.
+				const char *want = mediacenter_menu_rbf();
+				int ours = menu_is_mediacenter();
+				int mmc = ours && (!want || menu_is_mediacenter_yc() == !strcmp(want, MEDIACENTER_MENU_YC_RBF));
 				int tried = !access("/tmp/mediacenter_menu", F_OK);
 				FILE *lg = fopen("/tmp/mediacenter_main.log", "a");
 				if (lg)
 				{
-					fprintf(lg, "%ld menu: %s menu core%s\n", (long)time(NULL), mmc ? "MediaCenter" : "stock",
-						mmc ? "" : access(MEDIACENTER_MENU_RBF, R_OK) ? ", " MEDIACENTER_MENU_RBF " missing" :
-						tried ? ", MediaCenter core already tried: not loading it again" : ", loading the MediaCenter core");
+					fprintf(lg, "%ld menu: %s menu core%s%s\n", (long)time(NULL),
+						!ours ? "stock" : menu_is_mediacenter_yc() ? "MediaCenter Y/C" : "MediaCenter RGB",
+						mmc ? "" : !want ? ", " MEDIACENTER_MENU_RBF " missing" :
+						tried ? ", MediaCenter core already tried: not loading it again" : ", loading ",
+						(mmc || !want || tried) ? "" : want);
 					fclose(lg);
 				}
 				if (mmc) unlink("/tmp/mediacenter_menu");
-				else if (!access(MEDIACENTER_MENU_RBF, R_OK) && !tried)
+				else if (want && !tried)
 				{
 					FILE *f = fopen("/tmp/mediacenter_menu", "w");
 					if (f) fclose(f);

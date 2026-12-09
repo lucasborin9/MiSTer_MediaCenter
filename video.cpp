@@ -3357,7 +3357,12 @@ static void set_yc_mode()
 		snprintf(yc_key_expand, sizeof(yc_key_expand), "%s_%.2f", yc_key, prate);
 		printf("Calculated YC parameters for '%s': %s PHASE_INC=%lld, COLORBURST_START=%d, COLORBURST_END=%d\n", yc_key, pal ? "PAL" : (cfg.ntsc_mode == 1) ? "PAL60" : (cfg.ntsc_mode == 2) ? "PAL-M" : "NTSC", PHASE_INC, COLORBURST_START, COLORBURST_END);
 
-		for (uint i = 0; i < sizeof(yc_modes) / sizeof(yc_modes[0]); i++)
+		// MediaCenter: the MENU_* lines of yc.txt were tuned for the stock menu
+		// core's clocks. This menu core runs at 27 MHz (BT.601 timing) and the
+		// frame-locked value above is exact; MENU_59.9i, for example, would put
+		// the NTSC 480i subcarrier about 3.6 kHz off and the TV would lose color.
+		bool yc_override = !(current_video_info.frame_clocks && is_menu());
+		for (uint i = 0; yc_override && i < sizeof(yc_modes) / sizeof(yc_modes[0]); i++)
 		{
 		if (!strcasecmp(yc_modes[i].key, yc_key) || !strcasecmp(yc_modes[i].key, yc_key_expand))
 			{

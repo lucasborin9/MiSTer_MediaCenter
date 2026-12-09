@@ -126,7 +126,7 @@ Beware: while the frame buffer is off, the menu core clears DDR from `0x24000000
 
 ## 4. How it turns on, step by step
 
-1. **The Main loads our menu core.** `fpga_io.cpp` loads `/media/fat/linux/menu_mediacenter.rbf` in place of `menu.rbf`. If another Main (Physical Disc's, for example) brings back the official menu, `user_io.cpp` loads ours again, once per menu. The core is recognised by the `vMCY` version string in its `CONF_STR` (`menu_is_mediacenter()`).
+1. **The Main loads our menu core.** `fpga_io.cpp` loads `/media/fat/linux/menu_mediacenter.rbf` in place of `menu.rbf`. If another Main (Physical Disc's, for example) brings back the official menu, `user_io.cpp` loads ours again, once per menu. The core is recognised by the `vMCY` version string in its `CONF_STR` (`menu_is_mediacenter()`). With `vga_mode=svideo` or `cvbs` the Y/C variant `menu_mediacenter_yc.rbf` (revision `menu_yc`, version string `vMCYS`) is loaded instead, if installed; if the variant running is not the one `MiSTer.ini` asks for, the right one is loaded, with the same single try (`mediacenter_menu_rbf()`).
 2. **The player asks for a YUV frame buffer.** It writes `fb_cmd3 422 0 <width> <height> <aspect×1000> 1000` to `/dev/MiSTer_cmd`. For 1080p the frame buffer is 1280x540 (or 960x540 in the 4:3 format) in YUYV, with 3 pages. The Main sets up the scaler and sets the core's `status[5]` (FB) to 1. In the core, `fb_own & FB` enables `mc_zc` and `mc_acc` (`menu.sv`).
 3. **The player opens the decoder.** In `open_decoder()` (`mediacenter.c`), H.264, HEVC and VP9 above 576 lines get the **light mode**:
    - no deblocking on the ARM (with the accelerator the FPGA does it);

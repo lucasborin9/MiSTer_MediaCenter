@@ -43,5 +43,11 @@ char *getappname();
 void fpga_wait_to_reset();
 
 #define MEDIACENTER_MENU_RBF "/media/fat/linux/menu_mediacenter.rbf"
+// Y/C (S-Video/composite) variant, used instead with vga_mode=svideo or cvbs
+#define MEDIACENTER_MENU_YC_RBF "/media/fat/linux/menu_mediacenter_yc.rbf"
+
+// The MediaCenter menu core to load for the current MiSTer.ini, or NULL if
+// none is installed.
+const char *mediacenter_menu_rbf();
 
 #endif

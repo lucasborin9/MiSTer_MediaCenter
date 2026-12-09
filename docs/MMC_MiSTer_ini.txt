@@ -10,6 +10,13 @@
 ; vga_scaler=0
 ; forced_scandoubler=0
 ; composite_sync=1      (SCART RGB)
+;
+; S-Video / composito: metti anche linux/menu_mediacenter_yc.rbf; il Main lo
+; carica da solo con queste righe (senza, carica quello RGB).
+; S-Video / composite: also install linux/menu_mediacenter_yc.rbf; Main
+; loads it by itself with these lines (without them, the RGB one).
+; vga_mode=svideo       (S-Video; cvbs = composito / composite)
+; ntsc_mode=0           (0 NTSC, 1 PAL-60, 2 PAL-M; i modi PAL a 50 Hz usano sempre PAL / 50 Hz modes are always PAL)
 
 ; Menu del MiSTer: MiSTer MediaCenter riconosce i dischi e apre
 ; DVD, Video CD, Super Video CD e file video.

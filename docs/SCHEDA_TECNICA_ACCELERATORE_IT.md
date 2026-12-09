@@ -126,7 +126,7 @@ Attenzione: quando il framebuffer non è attivo, il core del menu pulisce la DDR
 
 ## 4. Come si accende, passo per passo
 
-1. **Il Main carica il nostro core del menu.** `fpga_io.cpp` carica `/media/fat/linux/menu_mediacenter.rbf` al posto di `menu.rbf`. Se un altro Main (per esempio Physical Disc) rimette il menu ufficiale, `user_io.cpp` lo ricarica, una volta sola per menu. Il core si riconosce dalla stringa di versione `vMCY` nella sua `CONF_STR` (`menu_is_mediacenter()`).
+1. **Il Main carica il nostro core del menu.** `fpga_io.cpp` carica `/media/fat/linux/menu_mediacenter.rbf` al posto di `menu.rbf`. Se un altro Main (per esempio Physical Disc) rimette il menu ufficiale, `user_io.cpp` lo ricarica, una volta sola per menu. Il core si riconosce dalla stringa di versione `vMCY` nella sua `CONF_STR` (`menu_is_mediacenter()`). Con `vga_mode=svideo` o `cvbs` si carica invece la variante Y/C `menu_mediacenter_yc.rbf` (revisione `menu_yc`, stringa di versione `vMCYS`), se installata; se la variante in funzione non è quella chiesta da `MiSTer.ini`, si carica quella giusta, con lo stesso unico tentativo (`mediacenter_menu_rbf()`).
 2. **Il lettore chiede un framebuffer YUV.** Scrive in `/dev/MiSTer_cmd` il comando `fb_cmd3 422 0 <larghezza> <altezza> <aspetto×1000> 1000`. Per il 1080p il framebuffer è 1280x540 (o 960x540 nel formato 4:3) in YUYV, a 3 pagine. Il Main imposta lo scaler e mette lo stato `status[5]` (FB) del core a 1. Nel core, `fb_own & FB` abilita `mc_zc` e `mc_acc` (`menu.sv`).
 3. **Il lettore apre il decoder.** In `open_decoder()` (`mediacenter.c`), per H.264, HEVC e VP9 oltre 576 righe c'è la **modalità leggera**:
    - niente deblocking sull'ARM (con l'acceleratore lo fa l'FPGA);

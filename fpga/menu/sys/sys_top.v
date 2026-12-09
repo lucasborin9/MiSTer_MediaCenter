@@ -1342,8 +1342,13 @@ assign HDMI_TX_D  = hdmi_out_d;
 	wire vga_tx_clk;
 	`ifndef MISTER_DEBUG_NOHDMI
 		cyclonev_clkselect vga_clk_sw
-		( 
+		(
+		`ifdef MISTER_DISABLE_VGA_SCALER
+			// MediaCenter Y/C build: the VGA pins always carry the core's own signal
+			.clkselect(2'b11),
+		`else
 			.clkselect({1'b1, ~vga_fb & ~vga_scaler}),
+		`endif
 			.inclk({clk_vid, hdmi_clk_out, 2'b00}),
 			.outclk(vga_tx_clk)
 		);
@@ -1513,7 +1518,14 @@ reg  [39:0] PhaseInc;
 		assign {vga_o, vga_hs, vga_vs, vga_cs, vga_de } =  {vga_o_t, vga_hs_t, vga_vs_t, vga_cs_t, vga_de_t } ;
 	`endif
 
-	wire vgas_en = vga_fb | vga_scaler;
+	`ifdef MISTER_DISABLE_VGA_SCALER
+		// MediaCenter Y/C build: no scaler picture on the VGA pins (it could not
+		// be encoded as Y/C anyway). vga_scaler_out has no load and is removed by
+		// synthesis: its room goes to yc_out.
+		wire vgas_en = 1'b0;
+	`else
+		wire vgas_en = vga_fb | vga_scaler;
+	`endif
 
 	wire cs1 = vgas_en ? vgas_cs : vga_cs;
 	wire de1 = vgas_en ? vgas_de : vga_de;

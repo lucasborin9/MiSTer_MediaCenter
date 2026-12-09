@@ -240,6 +240,7 @@ void user_io_file_info(const char *ext);
 int user_io_get_width();
 int user_io_menu_yuv();
 int menu_is_mediacenter();
+int menu_is_mediacenter_yc();
 
 void user_io_check_reset(unsigned short modifiers, char useKeys);
 

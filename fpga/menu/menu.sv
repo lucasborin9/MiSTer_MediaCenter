@@ -60,7 +60,12 @@ assign LED_POWER[0]= FB ? led[2] : act_cnt2[26] ? act_cnt2[25:18] > act_cnt2[7:0
 localparam CONF_STR = {
 	"MENU;UART31250,MIDI;",
 	"-  ;",
-	"V,vMCY",`BUILD_DATE 
+`ifdef MISTER_DISABLE_YC
+	"V,vMCY",`BUILD_DATE
+`else
+	// Y/C revision (menu_yc.qsf): "S" tells Main this core has S-Video/composite
+	"V,vMCYS",`BUILD_DATE
+`endif
 };
 
 wire forced_scandoubler;
