@@ -3375,8 +3375,8 @@ static void draw_browser(const char *title, const char *const *labels, const int
 	}
 
 	// the keys: centred, as large as the list and bold
-	const char *help = TR("A Apri  B Indietro  \x10\x11 Pagina  X Esci");
-	if (text_w(help, sx) > mw) help = TR("A Apri  B Indietro  X Esci");
+	const char *help = PADK(TR("A Apri  B Indietro  \x10\x11 Pagina  X Esci"));
+	if (text_w(help, sx) > mw) help = PADK(TR("A Apri  B Indietro  X Esci"));
 	text_centre(fb_h - 14 * sy, sx, sy, 1, help, fb_rgb(230, 230, 230));
 	menu_end();
 }
@@ -3418,13 +3418,32 @@ static int wait_key(void)
 	return 0;
 }
 
+// A message of two lines in a box over the screen just drawn: the box as
+// wide as the longer line, never wider than the list.
+static void menu_notice2(const char *top, const char *bottom)
+{
+	int sx = menu_sx(), sy = menu_sy();
+	int line = (cjk_lang() ? 12 : 10) * sy;
+	int w = text_w(top, sx), w2 = text_w(bottom, sx);
+	if (w2 > w) w = w2;
+	w += 4 * GLYPH_W * sx / 2;
+	if (w > menu_w()) w = menu_w();
+	int h = 8 * sy + 8 * sy + line;
+	int x = (fb_w - w) / 2, y = (fb_h - h) / 2;
+	fb_fill_rect(x, y, w, h, fb_rgb(255, 200, 80));
+	fb_fill_rect(x + sx, y + sy, w - 2 * sx, h - 2 * sy, fb_rgb(0, 0, 0));
+	text_centre(y + 4 * sy, sx, sy, 1, top, fb_rgb(255, 200, 80));
+	text_centre(y + 4 * sy + line, sx, sy, 1, bottom, fb_rgb(230, 230, 230));
+}
+
 // A question over the list: 1 when A answers it, 0 for any other key. The
-// list is drawn again by the caller.
+// question on the upper line, the buttons on the lower one. The list is
+// drawn again by the caller.
 static int menu_confirm(const char *question)
 {
-	char text[300];
-	snprintf(text, sizeof(text), "%s   A %s   %s", question, TR("Conferma"), TR("Altro tasto: Annulla"));
-	menu_notice(text);
+	char keys[200];
+	snprintf(keys, sizeof(keys), "%s %s   %s", PADK("A"), TR("Conferma"), TR("Altro tasto: Annulla"));
+	menu_notice2(question, keys);
 	return wait_key() == KEY_ENTER;
 }
 
@@ -3564,7 +3583,7 @@ static int boot_wait(void)
 				text_centre(fb_h / 2 - 24 * sy, sx, sy, 1, TR("La MiSTer sta finendo l'avvio"), fb_rgb(255, 200, 80));
 				snprintf(line, sizeof(line), TR("Il video parte da solo  (%d s)"), s);
 				text_centre(fb_h / 2 - 4 * sy, sx, sy, 1, line, fb_rgb(255, 255, 255));
-				text_centre(fb_h - 14 * sy, sx, sy, 1, TR("B Indietro"), fb_rgb(230, 230, 230));
+				text_centre(fb_h - 14 * sy, sx, sy, 1, PADK(TR("B Indietro")), fb_rgb(230, 230, 230));
 			}
 			menu_end();
 		}
@@ -4777,7 +4796,7 @@ static void crt_draw(int sel, const char *message)
 	if (message) text_centre(y, sx, sy, 1, message, fb_rgb(255, 200, 80));
 	else text_centre(y, sx, sy, 1, TR("Su/Giu Scegli  \x10\x11 Cambia"), fb_rgb(230, 230, 230));
 	y += row_h;
-	text_centre(y, sx, sy, 1, TR("A Salva  B Annulla  Y Azzera"), fb_rgb(230, 230, 230));
+	text_centre(y, sx, sy, 1, PADK(TR("A Salva  B Annulla  Y Azzera")), fb_rgb(230, 230, 230));
 	menu_end();
 }
 
@@ -4865,8 +4884,8 @@ static void crt_adjust_screen(void)
 #define SET_PAD 5
 #define SET_CRT 6
 #define SET_ITEMS 7
-// SET_PAD: the controller layout, read by the Main (input.cpp): with Switch
-// the pad's A and B, X and Y swap places
+// SET_PAD: the controller layout: only the button names shown change (PADK),
+// Switch (the MiSTer menu mapping's names) without a line, Xbox as "xbox"
 static const char *const set_keys[SET_CRT] = { "MC_LANG", "MC_AUDIO_LANG", "MC_SUB_LANG", "MC_AV_OFFSET", "MC_FIELDS", "MC_PAD_LAYOUT" };
 static const char *const set_labels[SET_ITEMS] = { "Lingua menu", "Lingua audio", "Sottotitoli", "Ritardo audio", "Interlacciato",
 	"Layout controller", "Regola CRT (dimensioni e posizione)" };
@@ -4900,7 +4919,7 @@ static void set_load(void)
 	e = getenv("MC_FIELDS");
 	set_val[SET_FIELDS] = e && atoi(e) ? 1 : 0;
 	e = getenv("MC_PAD_LAYOUT");
-	set_val[SET_PAD] = e && !strcasecmp(e, "switch") ? 1 : 0;
+	set_val[SET_PAD] = e && !strcasecmp(e, "xbox") ? 1 : 0;
 }
 
 static int set_max(int i)
@@ -4920,7 +4939,7 @@ static void set_text(int i, char *buf, size_t len)
 	if (i == SET_SLANG && v) snprintf(buf, len, "%s", v == 1 ? "off" : set_lang_codes[v - 1]);
 	if (i == SET_AVOFF && v) snprintf(buf, len, "%.2f", v / 100.0);
 	if (i == SET_FIELDS && v) snprintf(buf, len, "1");
-	if (i == SET_PAD && v) snprintf(buf, len, "switch");
+	if (i == SET_PAD && v) snprintf(buf, len, "xbox");
 }
 
 // The value shown on screen.
@@ -4934,7 +4953,7 @@ static const char *set_shown(int i, char *buf, size_t len)
 	case SET_SLANG: return v == 0 ? TR("Predefiniti") : v == 1 ? TR("Spenti") : TR(set_lang_names[v - 1]);
 	case SET_AVOFF: snprintf(buf, len, "%+d ms", v * 10); return buf;
 	case SET_FIELDS: return TR(v ? "Si (ideale per CRT)" : "No");
-	case SET_PAD: return v ? "Switch" : "Xbox";
+	case SET_PAD: return v ? "Xbox" : "Switch";
 	}
 	return "";
 }
@@ -5043,12 +5062,12 @@ static void set_draw(int sel, const char *message)
 		}
 	}
 	y += row_h / 2;
-	text_centre(y, sx, sy, 0, TR(sel == SET_CRT ? "A apre Regola CRT" : sel == SET_UILANG || sel == SET_PAD ? "Subito dopo il salvataggio" :
-		"Vale dal prossimo video"), grey);
+	text_centre(y, sx, sy, 0, sel == SET_CRT ? PADK(TR("A apre Regola CRT")) :
+		TR(sel == SET_UILANG || sel == SET_PAD ? "Subito dopo il salvataggio" : "Vale dal prossimo video"), grey);
 	int ky = fb_h - (cjk_lang() ? 28 : 26) * sy;
 	if (message) text_centre(ky, sx, sy, 1, message, fb_rgb(255, 200, 80));
 	else text_centre(ky, sx, sy, 1, TR("Su/Giu Scegli  \x10\x11 Cambia"), fb_rgb(230, 230, 230));
-	text_centre(fb_h - 14 * sy, sx, sy, 1, TR("A Salva  B Annulla"), fb_rgb(230, 230, 230));
+	text_centre(fb_h - 14 * sy, sx, sy, 1, PADK(TR("A Salva  B Annulla")), fb_rgb(230, 230, 230));
 	menu_end();
 }
 

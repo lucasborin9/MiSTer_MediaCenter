@@ -704,21 +704,21 @@ static void aui_draw_bg(int state)
 		a_disc(cx, ty, r, on ? C_TEXT : big ? C_BTN : C_PANEL, C_LINE);
 		a_icon(kind, cx, ty, big ? 15 : 11, on ? C_BG : C_TEXT);
 		const char *h = hint[i] ? hint[i] : (state == ST_PLAY ? "Select" : "Start");
-		a_text_c(&afont_small, cx, ty + r + AY(18), h, C_KEYS);
+		a_text_c(&afont_small, cx, ty + r + AY(18), PADK(h), C_KEYS);
 	}
 
 	// equalizer panel
 	int ex = E_X, ew = X1 - ex, et = E_TOP, eb = E_BOT;
 	a_round(ex - 8, et - AY(26), ew + 8, eb - et + AY(64), 8, aui.eq_open ? C_EQOPEN : C_PANEL);
 	if (aui.eq_open) a_round_line(ex - 8, et - AY(26), ew + 8, eb - et + AY(64), 8, 2, C_SEL);
-	a_text(&afont_small, ex, et - AY(10), TRA(aui.eq_open ? "EQUALIZZATORE   \x83\x84 guadagno   \x81\x82 banda" : "EQUALIZZATORE   (Y per regolare)"),
+	a_text(&afont_small, ex, et - AY(10), PADK(TRA(aui.eq_open ? "EQUALIZZATORE   \x83\x84 guadagno   \x81\x82 banda" : "EQUALIZZATORE   (Y per regolare)")),
 		aui.eq_open ? C_SEL : C_MUTED);
 
 	// time bar track
 	a_rect(X0 + 62, P_Y - 2, CW - 124, 4, C_LINE);
 
 	// keys
-	a_text_c(&afont_small, AUI_W / 2, AY(556), TRA("A Play/Pausa  \x81 \x82 Brano  L/R Veloce  Y Equalizzatore  Select Salvaschermo  B/X Esci"), C_KEYS);
+	a_text_c(&afont_small, AUI_W / 2, AY(556), PADK(TRA("A Play/Pausa  \x81 \x82 Brano  L/R Veloce  Y Equalizzatore  Select Salvaschermo  B/X Esci")), C_KEYS);
 	aui.bg_gen++;
 }
 
@@ -989,7 +989,7 @@ static void aui_draw_dyn(int state, int confirm, double time, double dur, int li
 	// the exit question over the band
 	if (confirm)
 	{
-		const char *q1 = TRA("Tornare all'elenco?"), *q2 = TRA("A conferma     altro tasto annulla");
+		const char *q1 = TRA("Tornare all'elenco?"), *q2 = PADK(TRA("A conferma     altro tasto annulla"));
 		int w = a_text_w(&afont_title, q1);
 		if (a_text_w(&afont_text, q2) > w) w = a_text_w(&afont_text, q2);
 		w += 48;
