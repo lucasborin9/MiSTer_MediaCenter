@@ -2222,12 +2222,16 @@ static void joy_digital(int jnum, uint32_t mask, uint32_t code, char press, int 
 				uinp_send_key(KEY_ESC, press);
 				break;
 
+			// MiSTer MediaCenter uses Tab to exit and Space for the subtitles
+			// and the disc menu, as its screens show them: X exits (the top
+			// button, like triangle) and Y is the subtitles. The pad only;
+			// the keyboard and the TV remote keep their keys.
 			case JOY_BTN3:
-				uinp_send_key(KEY_SPACE, press);
+				uinp_send_key((is_menu() && menu_is_mediacenter()) ? KEY_TAB : KEY_SPACE, press);
 				break;
 
 			case JOY_BTN4:
-				uinp_send_key(KEY_TAB, press);
+				uinp_send_key((is_menu() && menu_is_mediacenter()) ? KEY_SPACE : KEY_TAB, press);
 				break;
 
 			case JOY_L:
