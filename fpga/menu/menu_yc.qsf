@@ -64,8 +64,11 @@ set_global_assignment -name ALM_REGISTER_PACKING_EFFORT LOW
 set_global_assignment -name OPTIMIZE_POWER_DURING_SYNTHESIS OFF
 set_global_assignment -name ROUTER_REGISTER_DUPLICATION ON
 set_global_assignment -name FITTER_AGGRESSIVE_ROUTABILITY_OPTIMIZATION ALWAYS
-# seed 16 is the RGB revision's: choose this one with the fpga_yc.yml seed sweep
-set_global_assignment -name SEED 16
+# fpga_yc.yml run 48332330297: of seeds 1-16 only seed 2 meets setup and hold
+# in every corner (worst setup +0.038 ns at 100 C, worst hold +0.027 ns at
+# -40 C; 39,371 ALMs, 94%). The fit also changes with the build date
+# (sys/build_id.tcl), so a new build may need a new sweep.
+set_global_assignment -name SEED 2
 
 source sys/sys.tcl
 source sys/sys_analog.tcl
