@@ -47,7 +47,8 @@ Este é um fork de [bonna79/MiSTer_MediaCenter](https://github.com/bonna79/MiSTe
   - O português também está entre os idiomas de áudio e de legendas (`MC_AUDIO_LANG=pt`, `MC_SUB_LANG=pt`).
   - Os scripts (`Mister_Media_Center.sh`, `Update_Mister_Media_Center.sh`) seguem a mesma escolha: inglês, italiano com `MC_LANG=it`, português com `MC_LANG=pt`. As mensagens dos scripts não usam acentos, como as em italiano, por causa do console do menu Scripts.
   - O italiano continua totalmente suportado (`MC_LANG=it`).
-- **Variante Y/C (S-Video / composto) do core do menu** (em teste): um segundo core do menu, `menu_mediacenter_yc.rbf`, para CRTs ligados por S-Video ou vídeo composto em vez de SCART RGB. O FPGA não tem espaço para o acelerador H.264 e o codificador Y/C junto com a saída VGA do scaler, então este core tira a imagem do scaler dos pinos analógicos (que o MMC não usa com `vga_scaler=0`). Com `vga_mode=svideo` ou `vga_mode=cvbs` no `MiSTer.ini` o Main o carrega sozinho, se ele estiver em `/media/fat/linux/`; senão, carrega o core RGB.
+- **Variante Y/C (S-Video / composto) do core do menu** (testada em um CRT): um segundo core do menu, `menu_mediacenter_yc.rbf`, para CRTs ligados por S-Video ou vídeo composto em vez de SCART RGB. O FPGA não tem espaço para o acelerador H.264 e o codificador Y/C junto com a saída VGA do scaler, então este core tira a imagem do scaler dos pinos analógicos (que o MMC não usa com `vga_scaler=0`). Com `vga_mode=svideo` ou `vga_mode=cvbs` no `MiSTer.ini` o Main o carrega sozinho, se ele estiver em `/media/fat/linux/`; senão, carrega o core RGB.
+- **Novos controles** (veja [Controles](#controles)): layout Xbox ou Switch nas Configurações (A/B e X/Y trocam de lugar); A e Start reproduzem e pausam; B primeiro esconde os controles, depois pergunta antes de voltar para a lista; Y ou ▼ trocam as legendas, Select abre a caixa Formato; L2/R2 (ZL/ZR) vão para o arquivo anterior ou seguinte; o vídeo seguinte da pasta começa sozinho; sair do MMC pede confirmação.
 - **Script de atualização:** o `Update_Mister_Media_Center.sh` baixa as versões deste fork, não as do projeto original. Até este fork publicar a primeira versão, o script para com "O GitHub nao responde" e não muda nada.
 
 ## Novidades da versão 4.6.3
@@ -783,6 +784,7 @@ MC_CRT_VPOS=2
 | `MC_LANG=pt` | Idioma dos textos do MMC. Sem esta linha: inglês. `pt` português do Brasil, `it` italiano, `es` espanhol, `fr` francês, `de` alemão, `ja` japonês, `zh` chinês simplificado |
 | `MC_AUDIO_LANG=pt` | Idioma de áudio preferido para DVDs e arquivos: `it`, `en`, `fr`, `de`, `es`, `ja`, `pt`. Sem esta linha os DVDs usam o inglês, quando o disco o tem |
 | `MC_SUB_LANG=pt` | Idioma de legendas preferido para DVDs e arquivos (os mesmos códigos), `off` para desligá-las |
+| `MC_PAD_LAYOUT=switch` | Layout do controle: A e B, X e Y trocam de lugar (Switch, 8BitDo). Sem esta linha: layout Xbox. Também escolhido nas Configurações, e lido pelo Main |
 | `MC_JELLYFIN=http://192.168.0.10:8096` | Endereço do servidor Jellyfin, quando o MMC não o encontra sozinho. `MC_JELLYFIN=0` tira a entrada Jellyfin |
 | `MC_JELLYFIN_USER=nome`, `MC_JELLYFIN_PASS=senha` | Entrar no Jellyfin com usuário e senha em vez do código Quick Connect |
 
@@ -790,21 +792,27 @@ As mesmas configurações também podem ser passadas como variáveis de ambiente
 
 ## Controles
 
-Use o controle, com os botões do menu do MiSTer.
+Use o controle, com os botões do menu do MiSTer. Os nomes são os de um controle Xbox. Com **Layout do controle: Switch** nas Configurações (`MC_PAD_LAYOUT=switch`), A e B trocam de lugar, e X e Y também: o botão marcado A de um controle Switch ou 8BitDo confirma. O teclado e o controle remoto da TV (HDMI-CEC) não mudam.
 
 | Botão | Na lista de arquivos | Durante a reprodução |
 | --- | --- | --- |
-| A | Abre | Troca as legendas (DVD e arquivos) |
-| B | Volta | Para; nos Super Video CDs volta ao primeiro menu |
-| Start | | Reproduz; com o filme tocando abre a caixa com Formato, Atraso do áudio e Entrelaçado |
-| Select | | Pausa |
+| A | Abre | Reproduz / pausa |
+| Start | | Reproduz / pausa |
+| B | Volta | Controles na tela: esconde-os; senão pergunta se volta para a lista (A confirma). Em um menu de DVD, volta ao filme. Nos Video CDs, volta ao primeiro menu |
+| X | Sai do MMC (confirme com A) | Volta para a lista (confirme com A) |
+| Y | | Próxima legenda; em DVDs, Video CDs e Super Video CDs: menu do disco |
+| Select | | Caixa com Formato, Atraso do áudio e Entrelaçado; com música, o protetor de tela |
 | ◄ ► | Página anterior/seguinte | Capítulo anterior/seguinte; sem capítulos salta 60 segundos; na música troca de faixa |
-| ▲ ▼ | Para cima e para baixo | Troca a faixa de áudio, ou o canal (estéreo, esquerdo, direito) |
+| ▲ | Para cima | Próxima faixa de áudio, ou o canal (estéreo, esquerdo, direito) |
+| ▼ | Para baixo | Próxima legenda (desligada, depois cada uma); sem legendas, o canal |
 | L / R | | Voltar / avançar rápido |
-| Y | | DVD, Video CD e Super Video CD: menu do disco |
-| X | Sai | Sai (confirme com A) |
+| L2 / R2 (ZL / ZR) | | Arquivo anterior / seguinte da pasta (ou da lista do Jellyfin) |
 
-Em um menu de DVD o direcional escolhe o botão, **A** ou **Start** o confirma e **Y** volta ao filme. Em um menu de Video CD ou Super Video CD ▲▼ escolhem a entrada, **A** a inicia e **Start** abre a padrão.
+Quando um vídeo termina, começa o vídeo seguinte da mesma pasta (como a música já fazia), até o último; depois a lista volta. O Jellyfin faz o mesmo com os episódios de uma lista, exceto em Continuar assistindo. Sair do MMC (X nas listas, B na lista de fontes) pede confirmação.
+
+L2 / R2 são lidos direto do controle (controles Switch, 8BitDo e PlayStation os informam como botões), porque o mapeamento do menu do MiSTer não tem L2 / R2. Os gatilhos analógicos dos controles Xbox não são lidos.
+
+Em um menu de DVD o direcional escolhe o botão, **A** ou **Start** o confirma e **Y** ou **B** voltam ao filme. Em um menu de Video CD ou Super Video CD ▲▼ escolhem a entrada, **A** a inicia e **Start** abre a padrão.
 
 ## Copiar discos para CD-R
 

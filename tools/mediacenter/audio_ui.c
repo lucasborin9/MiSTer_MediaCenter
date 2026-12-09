@@ -646,9 +646,8 @@ static int aui_flash_kind(int code)
 {
 	switch (code)
 	{
-	case KEY_PLAY: case KEY_PLAYCD: return 1;
-	case KEY_PAUSE: case KEY_PAUSECD: case KEY_PLAYPAUSE: return 2;
-	case KEY_ESC: case KEY_STOP: case KEY_STOPCD: return 3;
+	case KEY_ENTER: case KEY_PLAY: case KEY_PLAYCD: case KEY_PAUSECD: case KEY_PLAYPAUSE: return 1;
+	case KEY_STOP: case KEY_STOPCD: return 3;
 	case KEY_LEFT: case KEY_PREVIOUSSONG: return 4;
 	case KEY_RIGHT: case KEY_NEXTSONG: return 5;
 	case KEY_PAGEUP: case KEY_REWIND: return 6;
@@ -719,7 +718,7 @@ static void aui_draw_bg(int state)
 	a_rect(X0 + 62, P_Y - 2, CW - 124, 4, C_LINE);
 
 	// keys
-	a_text_c(&afont_small, AUI_W / 2, AY(556), TRA("Start Play  Select Pausa  B Stop  \x81 \x82 Brano  L/R Veloce  Y Equalizzatore  A Salvaschermo  X Esci"), C_KEYS);
+	a_text_c(&afont_small, AUI_W / 2, AY(556), TRA("A Play/Pausa  \x81 \x82 Brano  L/R Veloce  Y Equalizzatore  Select Salvaschermo  B/X Esci"), C_KEYS);
 	aui.bg_gen++;
 }
 
@@ -1139,8 +1138,8 @@ static void aui_end(void)
 static int aui_key(int code, double t)
 {
 	if (!aui.on) return 0;
-	// A: the screen saver on or off
-	if (code == KEY_ENTER)
+	// Select: the screen saver on or off (A plays and pauses)
+	if (code == KEY_PAUSE)
 	{
 		if (aui.eq_open) { aui.eq_open = 0; eq_save(); }
 		aui_saver = !aui_saver;

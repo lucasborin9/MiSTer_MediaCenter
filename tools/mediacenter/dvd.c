@@ -1144,12 +1144,12 @@ static void dvd_show(AVFrame *f)
 
 static legend_t legend_dvd_play[] =
 {
-	{ "SELECT", "Pausa" },
-	{ "B", "Stop" },
+	{ "A", "Play/Pausa" },
+	{ "SELECT", "Formato" },
 	{ "\x10 \x11", "Capitolo" },
 	{ "L R", "\x10\x10 \x11\x11" },
-	{ "\x12 \x13", "Audio" },
-	{ "A", "Sottotitoli" },
+	{ "\x12", "Audio" },
+	{ "\x13", "Sottotitoli" },
 	{ "Y", "Menu" },
 	{ "X", "Esci" },
 };
@@ -1158,8 +1158,7 @@ static legend_t legend_dvd_menu[] =
 {
 	{ "\x12 \x13 \x10 \x11", "Scelta" },
 	{ "A", "Conferma" },
-	{ "Y", "Torna al film" },
-	{ "B", "Stop" },
+	{ "B Y", "Torna al film" },
 	{ "X", "Esci" },
 };
 
@@ -1450,6 +1449,8 @@ static int dvd_play(const char *device)
 
 		for (int code; (code = input_key(t));)
 		{
+			// the controls on screen before this key (B hides them first)
+			int bar_shown = !menu && t < p.osd_until;
 			p.osd_until = t + OSD_TIMEOUT;
 			p.dirty = 1;
 			if (p.confirm_exit)
@@ -1490,6 +1491,11 @@ static int dvd_play(const char *device)
 				case KEY_SPACE:
 					if (dvdnav_menu_call(dvd.nav, DVD_MENU_Escape) == DVDNAV_STATUS_OK) dvd_jumped();
 					break;
+				case KEY_ESC:
+					// B: out of the disc menu; where there is no way out, the exit question
+					if (dvdnav_menu_call(dvd.nav, DVD_MENU_Escape) == DVDNAV_STATUS_OK) dvd_jumped();
+					else p.confirm_exit = 1;
+					break;
 				default: done = 0; break;
 				}
 				if (done)
@@ -1504,31 +1510,32 @@ static int dvd_play(const char *device)
 			}
 			switch (code)
 			{
+			// A and Start: play, pause, play again
+			case KEY_ENTER:
 			case KEY_PLAY:
 			case KEY_PLAYCD:
+			case KEY_PAUSE:
+			case KEY_PAUSECD:
+			case KEY_PLAYPAUSE:
 				if (p.state == ST_STOP)
 				{
 					dvdnav_title_play(dvd.nav, dvd.title > 0 ? dvd.title : 1);
 					dvd_jumped();
+					p.state = ST_PLAY;
 				}
 				else if (p.state == ST_FF || p.state == ST_REW)
 				{
 					dvd_scan_end();
+					p.state = ST_PLAY;
 				}
-				p.state = ST_PLAY;
-				break;
-			case KEY_PAUSE:
-			case KEY_PAUSECD:
-			case KEY_PLAYPAUSE:
-				if (p.state == ST_PLAY) p.state = ST_PAUSE;
+				else if (p.state == ST_PLAY) p.state = ST_PAUSE;
 				else if (p.state == ST_PAUSE) p.state = ST_PLAY;
-				else if (p.state == ST_FF || p.state == ST_REW)
-				{
-					dvd_scan_end();
-					p.state = ST_PAUSE;
-				}
 				break;
+			// B: the controls on screen are hidden first; then the exit question
 			case KEY_ESC:
+				if (bar_shown) { p.osd_until = t; break; }
+				p.confirm_exit = 1;
+				break;
 			case KEY_STOP:
 			case KEY_STOPCD:
 				if (p.state == ST_STOP) break;
@@ -1573,8 +1580,8 @@ static int dvd_play(const char *device)
 				p.ff_step = 0.3; // first jump right away
 				break;
 			}
+			// up: the next audio language (or the sound mode); down: subtitles
 			case KEY_UP:
-			case KEY_DOWN:
 			{
 				int n = dvd_count_audio();
 				if (n > 1)
@@ -1583,7 +1590,7 @@ static int dvd_play(const char *device)
 					if (cur < 0) cur = 0;
 					for (int k = 0; k < n; k++)
 					{
-						cur = (cur + (code == KEY_DOWN ? 1 : n - 1)) % n;
+						cur = (cur + 1) % n;
 						if (dvdnav_get_audio_logical_stream(dvd.nav, cur) >= 0) break;
 					}
 					DVD_LOCK();
@@ -1591,14 +1598,14 @@ static int dvd_play(const char *device)
 					dvd.req_audio = 1;
 					DVD_UNLOCK();
 				}
-				else audio_mode = (audio_mode + (code == KEY_DOWN ? 1 : 2)) % 3;
+				else audio_mode = (audio_mode + 1) % 3;
 				break;
 			}
-			case KEY_ENTER:
+			case KEY_DOWN:
 			{
-				// subtitles: off, then each language
+				// subtitles: off, then each language (no subtitles: the sound mode back)
 				int n = dvd_count_spu();
-				if (!n) break;
+				if (!n) { audio_mode = (audio_mode + 2) % 3; break; }
 				int next = dvd_spu_logical() + 1;
 				while (next < n && dvdnav_get_spu_logical_stream(dvd.nav, next) < 0) next++;
 				DVD_LOCK();

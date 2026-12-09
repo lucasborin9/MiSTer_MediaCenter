@@ -46,7 +46,8 @@ Questo è un fork di [bonna79/MiSTer_MediaCenter](https://github.com/bonna79/MiS
   - **Per il menu in italiano:** scegli **Italiano** nella pagina **Settings** (Impostazioni), riga **Menu language** (Lingua menu), oppure scrivi `MC_LANG=it` in `mediacenter.ini`. L'italiano resta completo.
   - Gli script (`Mister_Media_Center.sh`, `Update_Mister_Media_Center.sh`) seguono la stessa scelta: inglese, italiano con `MC_LANG=it`, portoghese con `MC_LANG=pt`.
 - **Menu in portoghese brasiliano:** si sceglie **Português** nella pagina Impostazioni (con la bandiera del Brasile), oppure `MC_LANG=pt`. Il portoghese è anche tra le lingue dell'audio e dei sottotitoli (`MC_AUDIO_LANG=pt`, `MC_SUB_LANG=pt`).
-- **Variante Y/C (S-Video / composito) del core del menu** (in prova): un secondo core del menu, `menu_mediacenter_yc.rbf`, per i CRT collegati in S-Video o composito invece che in SCART RGB. Nell'FPGA non c'è posto per l'acceleratore H.264 e il codificatore Y/C insieme all'uscita VGA dello scaler, quindi questo core toglie l'immagine dello scaler dai pin analogici (che MMC con `vga_scaler=0` non usa). Con `vga_mode=svideo` o `vga_mode=cvbs` in `MiSTer.ini` il Main lo carica da solo, se è in `/media/fat/linux/`; altrimenti carica il core RGB.
+- **Variante Y/C (S-Video / composito) del core del menu** (provata su un CRT): un secondo core del menu, `menu_mediacenter_yc.rbf`, per i CRT collegati in S-Video o composito invece che in SCART RGB. Nell'FPGA non c'è posto per l'acceleratore H.264 e il codificatore Y/C insieme all'uscita VGA dello scaler, quindi questo core toglie l'immagine dello scaler dai pin analogici (che MMC con `vga_scaler=0` non usa). Con `vga_mode=svideo` o `vga_mode=cvbs` in `MiSTer.ini` il Main lo carica da solo, se è in `/media/fat/linux/`; altrimenti carica il core RGB.
+- **Nuovi comandi** (vedi [Comandi](#comandi)): layout Xbox o Switch nelle Impostazioni (A/B e X/Y si scambiano di posto); A e Start mettono in play e in pausa; B prima nasconde i comandi, poi chiede prima di tornare all'elenco; Y o ▼ cambiano i sottotitoli, Select apre il riquadro Formato; L2/R2 (ZL/ZR) passano al file precedente o successivo; il video successivo della cartella parte da solo; uscire da MMC chiede conferma.
 - **Script di aggiornamento:** `Update_Mister_Media_Center.sh` scarica le release di questo fork, non quelle del progetto originale. Finché questo fork non pubblica la sua prima release, lo script si ferma con "GitHub non risponde" e non cambia niente.
 
 ## Novità della versione 4.6.3
@@ -780,6 +781,7 @@ MC_CRT_VPOS=2
 | `MC_LANG=it` | Lingua delle scritte di MMC. Senza questa riga: inglese. `it` italiano, `es` spagnolo, `fr` francese, `de` tedesco, `ja` giapponese, `zh` cinese semplificato, `pt` portoghese brasiliano |
 | `MC_AUDIO_LANG=it` | Lingua audio preferita per DVD e file: `it`, `en`, `fr`, `de`, `es`, `ja`, `pt`. Senza questa riga i DVD usano l'inglese, quando il disco lo ha |
 | `MC_SUB_LANG=it` | Lingua dei sottotitoli preferita per DVD e file (stessi codici), `off` per spegnerli |
+| `MC_PAD_LAYOUT=switch` | Layout del controller: A e B, X e Y si scambiano di posto (Switch, 8BitDo). Senza questa riga: layout Xbox. Si sceglie anche nelle Impostazioni, e lo legge il Main |
 | `MC_JELLYFIN=http://192.168.0.10:8096` | Indirizzo del server Jellyfin, se MMC non lo trova da solo. `MC_JELLYFIN=0` toglie la voce Jellyfin |
 | `MC_JELLYFIN_USER=nome`, `MC_JELLYFIN_PASS=password` | Accesso a Jellyfin con utente e password invece del codice Quick Connect |
 
@@ -787,21 +789,27 @@ Le stesse impostazioni si possono dare anche come variabili d'ambiente, come que
 
 ## Comandi
 
-Si usa il controller, con i tasti del menu del MiSTer.
+Si usa il controller, con i tasti del menu del MiSTer. I nomi sono quelli di un controller Xbox. Con **Layout controller: Switch** nelle Impostazioni (`MC_PAD_LAYOUT=switch`), A e B si scambiano di posto, e così X e Y: conferma il tasto con la scritta A di un controller Switch o 8BitDo. La tastiera e il telecomando della TV (HDMI-CEC) non cambiano.
 
 | Tasto | Nell'elenco dei file | Durante la riproduzione |
 | --- | --- | --- |
-| A | Apre | Cambia i sottotitoli (DVD e file) |
-| B | Torna indietro | Stop; nei Super Video CD torna al primo menu |
-| Start | | Play; mentre il film va apre il riquadro con Formato, Ritardo audio e Interlacciato |
-| Select | | Pausa |
+| A | Apre | Play / pausa |
+| Start | | Play / pausa |
+| B | Torna indietro | Comandi sullo schermo: li nasconde; altrimenti chiede se tornare all'elenco (A conferma). Nel menu di un DVD torna al film. Nei Video CD torna al primo menu |
+| X | Esce da MMC (conferma con A) | Torna all'elenco (conferma con A) |
+| Y | | Sottotitoli successivi; nei DVD, Video CD e Super Video CD: menu del disco |
+| Select | | Riquadro con Formato, Ritardo audio e Interlacciato; con la musica, il salvaschermo |
 | ◄ ► | Pagina precedente/successiva | Capitolo precedente/successivo; senza capitoli salta di 60 secondi; nella musica cambia brano |
-| ▲ ▼ | Su e giù | Cambia traccia audio, oppure il canale (stereo, sinistro, destro) |
+| ▲ | Su | Traccia audio successiva, oppure il canale (stereo, sinistro, destro) |
+| ▼ | Giù | Sottotitoli successivi (spenti, poi ciascuno); senza sottotitoli il canale |
 | L / R | | Indietro / avanti veloce |
-| Y | | DVD, Video CD e Super Video CD: menu del disco |
-| X | Esce | Esce (conferma con A) |
+| L2 / R2 (ZL / ZR) | | File precedente / successivo della cartella (o dell'elenco di Jellyfin) |
 
-Nel menu di un DVD la croce sceglie il pulsante, **A** o **Start** lo conferma e **Y** torna al film. Nel menu di un Video CD o di un Super Video CD le frecce ▲▼ scelgono la voce, **A** la avvia e **Start** apre quella predefinita.
+Quando un video finisce parte il video successivo della stessa cartella (come già faceva la musica), fino all'ultimo; poi torna l'elenco. Jellyfin fa lo stesso con gli episodi di un elenco, tranne in Continua a guardare. Uscire da MMC (X negli elenchi, B nell'elenco delle sorgenti) chiede conferma.
+
+L2 / R2 sono letti direttamente dal controller (i controller Switch, 8BitDo e PlayStation li danno come tasti), perché la mappatura del menu del MiSTer non ha L2 / R2. I grilletti analogici dei controller Xbox non sono letti.
+
+Nel menu di un DVD la croce sceglie il pulsante, **A** o **Start** lo conferma e **Y** o **B** tornano al film. Nel menu di un Video CD o di un Super Video CD le frecce ▲▼ scelgono la voce, **A** la avvia e **Start** apre quella predefinita.
 
 ## Copia dei dischi su CD-R
 

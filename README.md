@@ -46,7 +46,8 @@ This is a fork of [bonna79/MiSTer_MediaCenter](https://github.com/bonna79/MiSTer
   - **For the Italian menu:** choose **Italiano** on the **Settings** page, **Menu language** row, or write `MC_LANG=it` in `mediacenter.ini`. Italian stays fully supported.
   - The scripts (`Mister_Media_Center.sh`, `Update_Mister_Media_Center.sh`) follow the same choice: English, Italian with `MC_LANG=it`, Portuguese with `MC_LANG=pt`.
 - **Brazilian Portuguese menu:** choose **Português** on the Settings page (with the Brazil flag), or `MC_LANG=pt`. Portuguese is also among the audio and subtitle languages (`MC_AUDIO_LANG=pt`, `MC_SUB_LANG=pt`).
-- **Y/C (S-Video / composite) variant of the menu core** (being tested): a second menu core, `menu_mediacenter_yc.rbf`, for CRTs connected over S-Video or composite instead of SCART RGB. The FPGA has no room for the H.264 accelerator and the Y/C encoder together with the VGA scaler output, so this core leaves out the scaler picture on the analog pins (which MMC does not use with `vga_scaler=0`). With `vga_mode=svideo` or `vga_mode=cvbs` in `MiSTer.ini` the Main loads it by itself, if it is in `/media/fat/linux/`; otherwise it loads the RGB core.
+- **Y/C (S-Video / composite) variant of the menu core** (tested on a CRT): a second menu core, `menu_mediacenter_yc.rbf`, for CRTs connected over S-Video or composite instead of SCART RGB. The FPGA has no room for the H.264 accelerator and the Y/C encoder together with the VGA scaler output, so this core leaves out the scaler picture on the analog pins (which MMC does not use with `vga_scaler=0`). With `vga_mode=svideo` or `vga_mode=cvbs` in `MiSTer.ini` the Main loads it by itself, if it is in `/media/fat/linux/`; otherwise it loads the RGB core.
+- **New controls** (see [Controls](#controls)): Xbox or Switch layout in Settings (A/B and X/Y swap places); A and Start play and pause; B first hides the controls, then asks before going back to the list; Y or ▼ change subtitles, Select opens the Format box; L2/R2 (ZL/ZR) go to the previous or next file; the next video of the folder starts by itself; leaving MMC asks for confirmation.
 - **Update script:** `Update_Mister_Media_Center.sh` downloads the releases of this fork, not of the original project. Until this fork publishes its first release, the script stops with "GitHub does not answer" and changes nothing.
 
 ## What's new in version 4.6.3
@@ -780,6 +781,7 @@ MC_CRT_VPOS=2
 | `MC_LANG=it` | Language of MMC's text. Without this line: English. `it` Italian, `es` Spanish, `fr` French, `de` German, `ja` Japanese, `zh` Simplified Chinese, `pt` Brazilian Portuguese |
 | `MC_AUDIO_LANG=en` | Preferred audio language for DVDs and files: `it`, `en`, `fr`, `de`, `es`, `ja`, `pt`. Without this line DVDs use English, when the disc has it |
 | `MC_SUB_LANG=en` | Preferred subtitle language for DVDs and files (same codes), `off` to turn them off |
+| `MC_PAD_LAYOUT=switch` | Controller layout: A and B, X and Y swap places (Switch, 8BitDo). Without this line: Xbox layout. Also chosen in Settings, and read by the Main |
 | `MC_JELLYFIN=http://192.168.0.10:8096` | Jellyfin server address, when MMC does not find it by itself. `MC_JELLYFIN=0` removes the Jellyfin entry |
 | `MC_JELLYFIN_USER=name`, `MC_JELLYFIN_PASS=password` | Sign in to Jellyfin with user and password instead of the Quick Connect code |
 
@@ -787,21 +789,27 @@ The same settings can also be given as environment variables, like the test vari
 
 ## Controls
 
-Use the controller, with the MiSTer menu buttons.
+Use the controller, with the MiSTer menu buttons. The names are those of an Xbox pad. With **Controller layout: Switch** in Settings (`MC_PAD_LAYOUT=switch`), A and B swap places, and so do X and Y: the button labelled A on a Switch or 8BitDo pad confirms. The keyboard and the TV remote (HDMI-CEC) do not change.
 
 | Button | In the file list | During playback |
 | --- | --- | --- |
-| A | Opens | Changes subtitles (DVD and files) |
-| B | Goes back | Stop; on Super Video CDs goes back to the first menu |
-| Start | | Play; while the film plays opens the box with Format, Audio delay and Interlaced |
-| Select | | Pause |
+| A | Opens | Play / pause |
+| Start | | Play / pause |
+| B | Goes back | Controls on screen: hides them; otherwise asks whether to go back to the list (A confirms). In a DVD menu, back to the film. On Video CDs, back to the first menu |
+| X | Exits MMC (confirm with A) | Back to the list (confirm with A) |
+| Y | | Next subtitle; on DVDs, Video CDs and Super Video CDs: disc menu |
+| Select | | Box with Format, Audio delay and Interlaced; with music, the screen saver |
 | ◄ ► | Previous/next page | Previous/next chapter; without chapters jumps 60 seconds; in music changes track |
-| ▲ ▼ | Up and down | Changes audio track, or the channel (stereo, left, right) |
+| ▲ | Up | Next audio track, or the channel (stereo, left, right) |
+| ▼ | Down | Next subtitle (off, then each one); without subtitles the channel |
 | L / R | | Rewind / fast forward |
-| Y | | DVD, Video CD and Super Video CD: disc menu |
-| X | Exits | Exits (confirm with A) |
+| L2 / R2 (ZL / ZR) | | Previous / next file in the folder (or in the Jellyfin list) |
 
-In a DVD menu the D-pad picks the button, **A** or **Start** confirms it and **Y** returns to the film. In a Video CD or Super Video CD menu ▲▼ pick the entry, **A** starts it and **Start** opens the default one.
+When a video ends, the next video of the same folder starts (as music already did), until the last one; then the list comes back. Jellyfin does the same with the episodes of a list, except in Continue watching. Leaving MMC (X in the lists, B in the source list) asks for confirmation.
+
+L2 / R2 are read straight from the pad (Switch, 8BitDo and PlayStation pads report them as buttons), because the MiSTer menu mapping has no L2 / R2. The analog triggers of Xbox pads are not read.
+
+In a DVD menu the D-pad picks the button, **A** or **Start** confirms it, and **Y** or **B** returns to the film. In a Video CD or Super Video CD menu ▲▼ pick the entry, **A** starts it and **Start** opens the default one.
 
 ## Copying discs to CD-R
 

@@ -1122,7 +1122,11 @@ static int jf_browse(void)
 		if (!code || quit_requested) return 1;
 		code = menu_nav(code, &lv->sel, jf_count, page > 1 ? page : 1);
 		if (!code) continue;
-		if (code == KEY_TAB) return 1;
+		if (code == KEY_TAB)
+		{
+			if (menu_confirm(TR(MMC_EXIT_QUESTION))) return 1;
+			continue;
+		}
 		if (code == KEY_ESC || code == KEY_BACKSPACE)
 		{
 			if (!depth) return 0;
@@ -1147,8 +1151,12 @@ static int jf_browse(void)
 			continue;
 		}
 
-		// tracks of an album play one after the other, as in a folder
+		// tracks of an album and the videos of a list (a season's episodes)
+		// play one after the other, as in a folder; L2 / R2 move between them
 		int i = lv->sel;
+		int album = jf_is_audio(&jf_items[i]);
+		// Continue watching mixes different films: one at a time there
+		int series = album || strcmp(lv->id, "resume");
 		while (i >= 0 && i < jf_count && !quit_requested)
 		{
 			jf_item_t cur = jf_items[i];
@@ -1165,9 +1173,10 @@ static int jf_browse(void)
 			aui_track = aui_tracks = 0;
 			if (r == END_QUIT) return 1;
 			lv->sel = i;
-			if (!audio || r == END_BACK || r == END_DONE) break;
+			if (!series || r == END_BACK || r == END_DONE) break;
 			int dir = r == END_PREV ? -1 : 1;
-			do i += dir; while (i >= 0 && i < jf_count && !jf_is_audio(&jf_items[i]));
+			do i += dir;
+			while (i >= 0 && i < jf_count && (jf_items[i].folder || jf_is_audio(&jf_items[i]) != album));
 		}
 		// Continue watching changes after a video
 		if (!strcmp(lv->id, "resume") || !depth) reload = 1;

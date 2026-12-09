@@ -45,14 +45,13 @@ static char sub_shown[SUB_TEXT * 2] = "\1"; // the text in the layer ("\1": some
 // The controls with the subtitles' key.
 static legend_t legend_subs[] =
 {
-	{ "START", "Play" },
-	{ "SELECT", "Pausa" },
-	{ "B", "Stop" },
+	{ "A", "Play/Pausa" },
+	{ "SELECT", "Formato" },
 	{ "\x10 \x11", "Capitolo" },
 	{ "L", "\x10\x10" },
 	{ "R", "\x11\x11" },
-	{ "\x12 \x13", "Audio" },
-	{ "A", "Sottotitoli" },
+	{ "\x12", "Audio" },
+	{ "\x13 Y", "Sottotitoli" },
 	{ "X", "Esci" },
 };
 

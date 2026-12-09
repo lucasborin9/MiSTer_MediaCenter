@@ -220,6 +220,12 @@ static int is_audio_file(const char *name)
 	return has_ext(name, audio_ext) || is_module_file(name);
 }
 
+// A video file that plays as part of its folder (not a disc image).
+static int is_video_track(const char *name)
+{
+	return has_ext(name, video_ext) && !has_ext(name, (const char *const[]){ "iso", "cue", NULL });
+}
+
 // ---------------------------------------------------------------------------
 // File player (FFmpeg)
 // ---------------------------------------------------------------------------
@@ -2733,6 +2739,8 @@ static int media_play(int in_playlist)
 
 		for (int code; (code = input_key(t));)
 		{
+			// the controls on screen before this key (B hides them first)
+			int bar_shown = !aui.on && !mc.audio_only && !play_osd_keep && t < p.osd_until;
 			p.osd_until = t + OSD_TIMEOUT;
 			p.dirty = 1;
 			if (p.confirm_exit)
@@ -2765,20 +2773,23 @@ static int media_play(int in_playlist)
 			}
 			switch (code)
 			{
+			// A and Start: play, pause, play again
+			case KEY_ENTER:
 			case KEY_PLAY:
 			case KEY_PLAYCD:
-				if (p.state == ST_STOP) media_seek(0);
-				else if (p.state == ST_FF || p.state == ST_REW) media_resume(p.ff_time);
-				p.state = ST_PLAY;
-				break;
 			case KEY_PAUSE:
 			case KEY_PAUSECD:
 			case KEY_PLAYPAUSE:
-				if (p.state == ST_PLAY) { p.state = ST_PAUSE; aui_pause(); }
+				if (p.state == ST_STOP) { media_seek(0); p.state = ST_PLAY; }
+				else if (p.state == ST_FF || p.state == ST_REW) { media_resume(p.ff_time); p.state = ST_PLAY; }
+				else if (p.state == ST_PLAY) { p.state = ST_PAUSE; aui_pause(); }
 				else if (p.state == ST_PAUSE) p.state = ST_PLAY;
-				else if (p.state == ST_FF || p.state == ST_REW) { media_resume(p.ff_time); p.state = ST_PAUSE; }
 				break;
+			// B: the controls on screen are hidden first; then the exit question
 			case KEY_ESC:
+				if (bar_shown) { p.osd_until = t; break; }
+				p.confirm_exit = 1;
+				break;
 			case KEY_STOP:
 			case KEY_STOPCD:
 			{
@@ -2790,8 +2801,14 @@ static int media_play(int in_playlist)
 				if (!was_stopped) aui_stop_sound(); // after the flush: its silence stays queued
 				break;
 			}
-			case KEY_RIGHT:
+			// L2 / R2: the previous or next file of the folder
 			case KEY_NEXTSONG:
+				if (in_playlist) result = END_NEXT;
+				break;
+			case KEY_PREVIOUSSONG:
+				if (in_playlist) result = END_PREV;
+				break;
+			case KEY_RIGHT:
 				if (in_playlist && mc.audio_only) result = END_NEXT;
 				else if (num_chapters())
 				{
@@ -2802,7 +2819,6 @@ static int media_play(int in_playlist)
 				else media_seek(mc.clock + MC_SKIP_SECONDS);
 				break;
 			case KEY_LEFT:
-			case KEY_PREVIOUSSONG:
 				if (in_playlist && mc.audio_only && mc.clock < 3.0) result = END_PREV;
 				else if (mc.audio_only && !cdda_on) media_seek(0);
 				else if (num_chapters())
@@ -2828,23 +2844,25 @@ static int media_play(int in_playlist)
 				p.ff_step = 0;
 				break;
 			}
+			// up: the next audio track (or the sound mode); down and Y: subtitles
 			case KEY_UP:
-			case KEY_DOWN:
 				if (mc.num_audio_tracks > 1)
 				{
-					int dir = code == KEY_DOWN ? 1 : mc.num_audio_tracks - 1;
 					double at = mc.clock;
-					open_audio_track((mc.audio_track + dir) % mc.num_audio_tracks);
+					open_audio_track((mc.audio_track + 1) % mc.num_audio_tracks);
 					media_seek(at);
 				}
-				else audio_mode = (audio_mode + (code == KEY_DOWN ? 1 : 2)) % 3;
+				else audio_mode = (audio_mode + 1) % 3;
+				break;
+			case KEY_DOWN:
+				if (!sub_n) { audio_mode = (audio_mode + 2) % 3; break; } // no subtitles: the sound mode back
+				// fall through
+			case KEY_SPACE:
+				sub_next();
+				sub_shown[0] = 1; // drawn again
 				break;
 			case KEY_TAB:
 				p.confirm_exit = 1;
-				break;
-			case KEY_ENTER:
-				sub_next();
-				sub_shown[0] = 1; // drawn again
 				break;
 			}
 			if (result != END_DONE) break;
@@ -2914,7 +2932,7 @@ static int media_play(int in_playlist)
 				else if (e == 2) mc.clock -= elapsed; // a menu: the last picture stays
 				else
 				{
-					result = in_playlist && (mc.audio_only || svcd_on) ? END_NEXT : END_DONE;
+					result = in_playlist ? END_NEXT : END_DONE;
 					natural_end = 1;
 					break;
 				}
@@ -3399,6 +3417,18 @@ static int wait_key(void)
 	}
 	return 0;
 }
+
+// A question over the list: 1 when A answers it, 0 for any other key. The
+// list is drawn again by the caller.
+static int menu_confirm(const char *question)
+{
+	char text[300];
+	snprintf(text, sizeof(text), "%s   A %s   %s", question, TR("Conferma"), TR("Altro tasto: Annulla"));
+	menu_notice(text);
+	return wait_key() == KEY_ENTER;
+}
+
+#define MMC_EXIT_QUESTION "Uscire da MiSTer Media Center?"
 
 static int reopen_screen(void);
 static int svcd_play(void);
@@ -4138,7 +4168,11 @@ static int browse(const char *root)
 		code = menu_nav(code, &sel, num_items, page > 1 ? page : 1);
 		if (!code) continue;
 
-		if (code == KEY_TAB) return 1;
+		if (code == KEY_TAB)
+		{
+			if (menu_confirm(TR(MMC_EXIT_QUESTION))) return 1;
+			continue;
+		}
 		if (code == KEY_ESC || code == KEY_BACKSPACE)
 		{
 			if (!strcmp(cwd, root)) return 0;
@@ -4169,9 +4203,12 @@ static int browse(const char *root)
 				continue;
 			}
 
-			// Audio files play as an album: the following audio files of the
-			// folder play next.
+			// Audio files play as an album and video files as a series: the
+			// following files of the same kind in the folder play next, and
+			// L2 / R2 move between them.
 			int i = sel;
+			int album = is_audio_file(items[i].name);
+			int series = album || is_video_track(items[i].name);
 			while (i >= 0 && i < num_items && !quit_requested)
 			{
 				char path[1280];
@@ -4185,13 +4222,15 @@ static int browse(const char *root)
 							aui_tracks++;
 							if (k == i) aui_track = aui_tracks;
 						}
-				int r = play_file(path, audio);
+				int r = play_file(path, series);
 				aui_track = aui_tracks = 0;
 				if (r == END_QUIT) return 1;
 				sel = i;
-				if (!audio || r == END_BACK || r == END_DONE) break;
+				if (!series || r == END_BACK || r == END_DONE) break;
 				int dir = r == END_PREV ? -1 : 1;
-				do i += dir; while (i >= 0 && i < num_items && (items[i].dir || !is_audio_file(items[i].name)));
+				do i += dir;
+				while (i >= 0 && i < num_items &&
+					(items[i].dir || !(album ? is_audio_file(items[i].name) : is_video_track(items[i].name))));
 			}
 		}
 	}
@@ -4525,7 +4564,8 @@ static int format_key(int code, double t, int state, int menu)
 {
 	if (!fmt_open)
 	{
-		if ((code == KEY_PLAY || code == KEY_PLAYCD) && state == ST_PLAY && !menu)
+		// Select opens it, playing or paused
+		if (code == KEY_PAUSE && (state == ST_PLAY || state == ST_PAUSE) && !menu)
 		{
 			fmt_open = 1;
 			fmt_row = 0;
@@ -4563,7 +4603,7 @@ static int format_key(int code, double t, int state, int menu)
 			fmt_close();
 			return was_paused ? FMT_RESUME : FMT_TAKEN;
 		}
-	case KEY_ESC: case KEY_SPACE:
+	case KEY_ESC: case KEY_SPACE: case KEY_PAUSE:
 	{
 		int was_paused = fmt_paused;
 		fmt_close();
@@ -4822,11 +4862,14 @@ static void crt_adjust_screen(void)
 #define SET_SLANG 2
 #define SET_AVOFF 3
 #define SET_FIELDS 4
-#define SET_CRT 5
-#define SET_ITEMS 6
-static const char *const set_keys[SET_CRT] = { "MC_LANG", "MC_AUDIO_LANG", "MC_SUB_LANG", "MC_AV_OFFSET", "MC_FIELDS" };
+#define SET_PAD 5
+#define SET_CRT 6
+#define SET_ITEMS 7
+// SET_PAD: the controller layout, read by the Main (input.cpp): with Switch
+// the pad's A and B, X and Y swap places
+static const char *const set_keys[SET_CRT] = { "MC_LANG", "MC_AUDIO_LANG", "MC_SUB_LANG", "MC_AV_OFFSET", "MC_FIELDS", "MC_PAD_LAYOUT" };
 static const char *const set_labels[SET_ITEMS] = { "Lingua menu", "Lingua audio", "Sottotitoli", "Ritardo audio", "Interlacciato",
-	"Regola CRT (dimensioni e posizione)" };
+	"Layout controller", "Regola CRT (dimensioni e posizione)" };
 // languages of the audio and of the subtitles (DVD and files): the first is "as before"
 // (the file's own choice, English on DVD); the subtitles also have "off"
 static const char *const set_lang_codes[] = { "", "it", "en", "fr", "de", "es", "ja", "pt" };
@@ -4856,11 +4899,13 @@ static void set_load(void)
 	set_val[SET_AVOFF] = v < -SET_AVOFF_MAX ? -SET_AVOFF_MAX : v > SET_AVOFF_MAX ? SET_AVOFF_MAX : v;
 	e = getenv("MC_FIELDS");
 	set_val[SET_FIELDS] = e && atoi(e) ? 1 : 0;
+	e = getenv("MC_PAD_LAYOUT");
+	set_val[SET_PAD] = e && !strcasecmp(e, "switch") ? 1 : 0;
 }
 
 static int set_max(int i)
 {
-	return i == SET_UILANG ? LANG_COUNT - 1 : i == SET_FIELDS ? 1 : i == SET_ALANG ? SET_LANGS - 1 : i == SET_SLANG ? SET_LANGS : SET_AVOFF_MAX;
+	return i == SET_UILANG ? LANG_COUNT - 1 : i == SET_FIELDS || i == SET_PAD ? 1 : i == SET_ALANG ? SET_LANGS - 1 : i == SET_SLANG ? SET_LANGS : SET_AVOFF_MAX;
 }
 
 // The value written in mediacenter.ini ("" leaves the line out).
@@ -4875,6 +4920,7 @@ static void set_text(int i, char *buf, size_t len)
 	if (i == SET_SLANG && v) snprintf(buf, len, "%s", v == 1 ? "off" : set_lang_codes[v - 1]);
 	if (i == SET_AVOFF && v) snprintf(buf, len, "%.2f", v / 100.0);
 	if (i == SET_FIELDS && v) snprintf(buf, len, "1");
+	if (i == SET_PAD && v) snprintf(buf, len, "switch");
 }
 
 // The value shown on screen.
@@ -4888,6 +4934,7 @@ static const char *set_shown(int i, char *buf, size_t len)
 	case SET_SLANG: return v == 0 ? TR("Predefiniti") : v == 1 ? TR("Spenti") : TR(set_lang_names[v - 1]);
 	case SET_AVOFF: snprintf(buf, len, "%+d ms", v * 10); return buf;
 	case SET_FIELDS: return TR(v ? "Si (ideale per CRT)" : "No");
+	case SET_PAD: return v ? "Switch" : "Xbox";
 	}
 	return "";
 }
@@ -4996,7 +5043,7 @@ static void set_draw(int sel, const char *message)
 		}
 	}
 	y += row_h / 2;
-	text_centre(y, sx, sy, 0, TR(sel == SET_CRT ? "A apre Regola CRT" : sel == SET_UILANG ? "Subito dopo il salvataggio" :
+	text_centre(y, sx, sy, 0, TR(sel == SET_CRT ? "A apre Regola CRT" : sel == SET_UILANG || sel == SET_PAD ? "Subito dopo il salvataggio" :
 		"Vale dal prossimo video"), grey);
 	int ky = fb_h - (cjk_lang() ? 28 : 26) * sy;
 	if (message) text_centre(ky, sx, sy, 1, message, fb_rgb(255, 200, 80));
@@ -5132,7 +5179,11 @@ static int run_browser(void)
 		if (!code) break;
 		code = menu_nav(code, &sel, num_sources, 1);
 		if (!code) continue;
-		if (code == KEY_TAB || code == KEY_ESC) break;
+		if (code == KEY_TAB || code == KEY_ESC)
+		{
+			if (menu_confirm(TR(MMC_EXIT_QUESTION))) break;
+			continue;
+		}
 		if (code != KEY_ENTER && code != KEY_PLAY && code != KEY_SPACE) continue;
 
 		if (!strcmp(sources[sel].path, "crt:"))

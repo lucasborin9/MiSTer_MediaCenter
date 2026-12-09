@@ -96,6 +96,9 @@ static const char *const tr_table[][LANG_COUNT] =
 	{ "Chiudi", "Close", "Cerrar", "Fermer", "Schlie\337en", "閉じる", "关闭", "Fechar" },
 	{ "Uscire dal Video CD?", "Exit the Video CD?", "\277Salir del Video CD?", "Quitter le Vid\351o CD ?", "Video-CD beenden?", "ビデオCDを終了しますか?", "退出视频CD?", "Sair do Video CD?" },
 	{ "Uscire dal DVD?", "Exit the DVD?", "\277Salir del DVD?", "Quitter le DVD ?", "DVD beenden?", "DVDを終了しますか?", "退出DVD?", "Sair do DVD?" },
+	{ "Uscire da MiSTer Media Center?", "Exit MiSTer Media Center?", "\277Salir de MiSTer Media Center?", "Quitter MiSTer Media Center ?", "MiSTer Media Center beenden?", "MiSTer Media Centerを終了しますか?", "退出MiSTer Media Center?", "Sair do MiSTer Media Center?" },
+	{ "Play/Pausa", "Play/Pause", "Play/Pausa", "Lecture/Pause", "Play/Pause", "再生/一時停止", "播放/暂停", "Play/Pausa" },
+	{ "Layout controller", "Controller layout", "Disposici\363n del mando", "Disposition manette", "Controller-Layout", "コントローラー", "控制器键位", "Layout do controle" },
 	{ "Uscire dal %s?", "Exit the %s?", "\277Salir del %s?", "Quitter le %s ?", "%s beenden?", "%sを終了しますか?", "退出%s?", "Sair do %s?" },
 	{ "Tornare all'elenco?", "Back to the list?", "\277Volver a la lista?", "Retour \340 la liste ?", "Zur\374ck zur Liste?", "リストに戻りますか?", "返回列表?", "Voltar \340 lista?" },
 	{ "Scelta: %d", "Choice: %d", "Opci\363n: %d", "Choix : %d", "Auswahl: %d", "選択: %d", "选择: %d", "Op\347\343o: %d" },
@@ -222,13 +225,13 @@ static const char *const tr_table[][LANG_COUNT] =
 	  "EQUALIZER   \x83\x84 gain   \x81\x82 band",
 	  "EQUALIZER   \x83\x84 gain   \x81\x82 band", "EQUALIZADOR   \203\204 ganho   \201\202 banda" },
 	{ "EQUALIZZATORE   (Y per regolare)", "EQUALIZER   (Y to adjust)", "ECUALIZADOR   (Y para ajustar)", "\311GALISEUR   (Y pour r\351gler)", "EQUALIZER   (Y zum Einstellen)", "EQUALIZER   (Y to adjust)", "EQUALIZER   (Y to adjust)", "EQUALIZADOR   (Y para ajustar)" },
-	{ "Start Play  Select Pausa  B Stop  \x81 \x82 Brano  L/R Veloce  Y Equalizzatore  A Salvaschermo  X Esci",
-	  "Start Play  Select Pause  B Stop  \x81 \x82 Track  L/R Fast  Y Equalizer  A Screensaver  X Exit",
-	  "Start Play  Select Pausa  B Stop  \201 \202 Pista  L/R R\341pido  Y Ecualizador  A Salvapantallas  X Salir",
-	  "Start Lecture  Select Pause  B Stop  \201 \202 Piste  L/R Rapide  Y \311galiseur  A Veille  X Quitter",
-	  "Start Play  Select Pause  B Stop  \201 \202 Titel  L/R Schnell  Y Equalizer  A Bildschoner  X Beenden",
-	  "Start Play  Select Pause  B Stop  \x81 \x82 Track  L/R Fast  Y Equalizer  A Screensaver  X Exit",
-	  "Start Play  Select Pause  B Stop  \x81 \x82 Track  L/R Fast  Y Equalizer  A Screensaver  X Exit", "Start Play  Select Pausa  B Stop  \201 \202 Faixa  L/R R\341pido  Y Equalizador  A Protetor de tela  X Sair" },
+	{ "A Play/Pausa  \x81 \x82 Brano  L/R Veloce  Y Equalizzatore  Select Salvaschermo  B/X Esci",
+	  "A Play/Pause  \x81 \x82 Track  L/R Fast  Y Equalizer  Select Screensaver  B/X Exit",
+	  "A Play/Pausa  \201 \202 Pista  L/R R\341pido  Y Ecualizador  Select Salvapantallas  B/X Salir",
+	  "A Lecture/Pause  \201 \202 Piste  L/R Rapide  Y \311galiseur  Select Veille  B/X Quitter",
+	  "A Play/Pause  \201 \202 Titel  L/R Schnell  Y Equalizer  Select Bildschoner  B/X Beenden",
+	  "A Play/Pause  \x81 \x82 Track  L/R Fast  Y Equalizer  Select Screensaver  B/X Exit",
+	  "A Play/Pause  \x81 \x82 Track  L/R Fast  Y Equalizer  Select Screensaver  B/X Exit", "A Play/Pausa  \201 \202 Faixa  L/R R\341pido  Y Equalizador  Select Protetor de tela  B/X Sair" },
 	{ "A conferma     altro tasto annulla", "A confirm     other key cancel", "A confirmar     otra tecla cancela", "A valider     autre touche annule", "A best\344tigen     andere Taste Abbruch", "A confirm     other key cancel", "A confirm     other key cancel", "A confirma     outra tecla cancela" },
 	{ "1,3k", "1.3k", "1,3k", "1,3k", "1,3k", "1.3k", "1.3k", "1,3k" },
 	{ "3,6k", "3.6k", "3,6k", "3,6k", "3,6k", "3.6k", "3.6k", "3,6k" },
@@ -1108,6 +1111,19 @@ static int legend_item(int x, int y, const char *button, const char *label, int 
 typedef const char *const legend_t[2];
 
 // Playback; the "Y Menu" item is only shown when the disc has menus.
+#ifdef main // built into mediacenter (mediacenter.c renames main): its buttons
+static legend_t legend_play[] =
+{
+	{ "A", "Play/Pausa" },
+	{ "SELECT", "Formato" },
+	{ "\x10 \x11", "Capitolo" },
+	{ "L", "\x10\x10" },
+	{ "R", "\x11\x11" },
+	{ "\x12 \x13", "Audio" },
+	{ "X", "Esci" },
+	{ "Y", "Menu" },
+};
+#else
 static legend_t legend_play[] =
 {
 	{ "START", "Play" },
@@ -1120,6 +1136,7 @@ static legend_t legend_play[] =
 	{ "X", "Esci" },
 	{ "Y", "Menu" },
 };
+#endif
 
 // Video CD 2.0 menu (selection list).
 static legend_t legend_menu[] =
