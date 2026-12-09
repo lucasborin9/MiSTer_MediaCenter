@@ -1090,9 +1090,43 @@ static void icon_with_shadow(int x, int y, int state)
 
 // Button name in an outlined box followed by its action.
 #define LEGEND_H (SY(8) + 2 * SY(3))
+// The controller layout of MiSTer MediaCenter's Settings changes only the
+// names shown: every button keeps its place and its job. The MiSTer menu
+// mapping names the buttons by place, like a Nintendo pad (A on the right,
+// B below, X above, Y on the left); MC_PAD_LAYOUT=xbox shows the Xbox names
+// of the same places, so A and B, X and Y swap their letters on screen.
+static int pad_xbox(void)
+{
+	const char *e = getenv("MC_PAD_LAYOUT");
+	return e && !strcasecmp(e, "xbox");
+}
+
+// The text with its button letters in the chosen layout: a lone A, B, X or Y
+// (at the start or after a space, "/" or "(", and before a space, "/", the
+// end or a Japanese/Chinese character). Only for texts naming buttons.
+static const char *PADK(const char *s)
+{
+	static char buf[4][320];
+	static int n;
+	if (!s || !pad_xbox()) return s;
+	char *o = buf[n = (n + 1) & 3];
+	size_t i;
+	for (i = 0; s[i] && i < sizeof(buf[0]) - 1; i++)
+	{
+		char c = s[i], prev = i ? s[i - 1] : ' ', next = s[i + 1];
+		if ((prev == ' ' || prev == '/' || prev == '(') &&
+			(next == 0 || next == ' ' || next == '/' || (unsigned char)next >= 0x80))
+			c = c == 'A' ? 'B' : c == 'B' ? 'A' : c == 'X' ? 'Y' : c == 'Y' ? 'X' : c;
+		o[i] = c;
+	}
+	o[i] = 0;
+	return o;
+}
+
 static int legend_item(int x, int y, const char *button, const char *label, int draw)
 {
 	int padx = SX(3), pady = SY(3);
+	button = PADK(button);
 	label = TR(label);
 	int bw = text_width(button) + 2 * padx;
 	int bh = LEGEND_H;
@@ -1368,7 +1402,9 @@ static void osd_draw(const osd_info_t *info)
 		const char *q = TR(exit_question);
 		const char *other = TR("Altro tasto: Annulla");
 		int w = text_width(q) + SX(16) + legend_item(0, 0, "A", "Conferma", 0) + SX(16) + text_width(other);
-		if (w > fb_w - 2 * safe_x() && legend_rows > 1)
+		// on TV lines (two legend rows) always the question above and the
+		// answers below, so neither reaches the edges of the CRT
+		if (legend_rows > 1)
 		{
 			// two rows: the question above, the answers below
 			ovl_text((fb_w - text_width(q)) / 2, legend_y - LEGEND_H - SY(4) + SY(3), q);

@@ -2031,42 +2031,6 @@ uint32_t build_autofire_mask(int player)
 	return mask;
 }
 
-// MiSTer MediaCenter: the controller layout chosen in its Settings
-// (MC_PAD_LAYOUT=switch in mediacenter.ini). With the Switch layout the
-// buttons swap places, A with B and X with Y, while MMC runs: the pad only,
-// never the keyboard or the HDMI-CEC remote. The file is read again when it
-// changes.
-static int mmc_pad_switch()
-{
-	// the time and the size: on FAT the time counts in 2 s steps, and the
-	// layout line comes and goes with the choice
-	static time_t mtime = -1;
-	static off_t size = -1;
-	static int sw = 0;
-	struct stat st;
-	if (stat("/media/fat/linux/mediacenter.ini", &st) != 0) { mtime = -1; return sw = 0; }
-	if (st.st_mtime == mtime && st.st_size == size) return sw;
-	mtime = st.st_mtime;
-	size = st.st_size;
-	sw = 0;
-	FILE *f = fopen("/media/fat/linux/mediacenter.ini", "r");
-	if (!f) return 0;
-	char l[256];
-	while (fgets(l, sizeof(l), f))
-	{
-		char *p = l;
-		while (*p == ' ' || *p == '\t') p++;
-		if (strncasecmp(p, "MC_PAD_LAYOUT", 13)) continue;
-		p += 13;
-		while (*p == ' ' || *p == '\t') p++;
-		if (*p++ != '=') continue;
-		while (*p == ' ' || *p == '\t' || *p == '"') p++;
-		sw = !strncasecmp(p, "switch", 6);
-	}
-	fclose(f);
-	return sw;
-}
-
 static void joy_digital(int jnum, uint32_t mask, uint32_t code, char press, int bnum, int dont_save = 0)
 {
 	int num = jnum - 1;
@@ -2232,13 +2196,6 @@ static void joy_digital(int jnum, uint32_t mask, uint32_t code, char press, int 
 		}
 		else if (video_fb_state())
 		{
-			if (mmc_pad_switch())
-			{
-				if (mask == JOY_BTN1) mask = JOY_BTN2;
-				else if (mask == JOY_BTN2) mask = JOY_BTN1;
-				else if (mask == JOY_BTN3) mask = JOY_BTN4;
-				else if (mask == JOY_BTN4) mask = JOY_BTN3;
-			}
 			switch (mask)
 			{
 			case JOY_RIGHT:

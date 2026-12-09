@@ -594,7 +594,7 @@ static int jf_login_quick_connect(void)
 		"",
 		code_line,
 		"",
-		TR("In attesa... (B per annullare)"),
+		PADK(TR("In attesa... (B per annullare)")),
 	};
 	jf_screen(TR("Jellyfin: accesso"), lines, 6);
 	printf("mediacenter: Jellyfin: Quick Connect, codice %s\n", code);
